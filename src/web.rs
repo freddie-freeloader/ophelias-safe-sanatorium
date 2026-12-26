@@ -5,11 +5,12 @@ use std::{collections::BTreeSet, error::Error, sync::Arc};
 use axum::{
     Router,
     extract::{FromRef, FromRequestParts, Path, Query, Request, State},
-    http::{HeaderValue, StatusCode, header, request::Parts},
+    http::{HeaderMap, HeaderValue, Method, StatusCode, header, request::Parts},
     middleware::{self, Next},
     response::{IntoResponse, Redirect, Response},
     routing::get,
 };
+use jiff::tz::TimeZone;
 use kernoid_auth::{
     relying::{RelyingParty, Settings},
     sessions::Sessions,
@@ -22,6 +23,7 @@ use crate::{
     pages,
     parts::{Edition, Part},
     roles::Role,
+    tiny_ward,
 };
 
 /// Everything a page needs comes from the Sanatorium itself, so that it works without the internet.
@@ -31,9 +33,19 @@ const POLICY: &str = "default-src 'none'; style-src 'self'; font-src 'self'; scr
 #[derive(Clone)]
 pub struct App {
     auth: Auth,
-    edition: Edition,
-    parts: Arc<BTreeSet<Part>>,
-    db: Option<PgPool>,
+    /// Where the program is reached, `https://sanatorium.example`.
+    origin: Arc<str>,
+    pub edition: Edition,
+    pub parts: Arc<BTreeSet<Part>>,
+    pub zone: TimeZone,
+    pub db: PgPool,
+}
+
+impl App {
+    /// Whether there are wards; without them everyone is one small team.
+    pub fn wards(&self) -> bool {
+        self.parts.contains(&Part::Wards)
+    }
 }
 
 impl FromRef<App> for Auth {
@@ -42,60 +54,121 @@ impl FromRef<App> for Auth {
     }
 }
 
-/// `db` is asked by `/readyz`; without one, only the program itself answers.
 pub fn app(
     login: Settings,
     sessions: Arc<dyn Sessions>,
     edition: Edition,
     parts: BTreeSet<Part>,
-    db: Option<PgPool>,
+    zone: TimeZone,
+    db: PgPool,
 ) -> Result<Router, Box<dyn Error>> {
     let origin =
         login.redirect_uri.strip_suffix("/auth/callback").ok_or("login.redirect_uri must end in /auth/callback")?;
-    let goodbye = format!("{origin}/goodbye");
-    let auth = Auth::new(RelyingParty::new(login)?, sessions).with_after_logout(goodbye).with_after_failure("/welcome");
-    Ok(Router::new()
+    let origin: Arc<str> = origin.into();
+    let auth = Auth::new(RelyingParty::new(login)?, sessions)
+        .with_after_logout(format!("{origin}/goodbye"))
+        .with_after_failure("/welcome");
+    let mut routes = Router::new()
         .route("/", get(home))
         .route("/{part}", get(part))
         .route("/welcome", get(welcome))
         .route("/goodbye", get(async || pages::goodbye()))
         .route("/readyz", get(readyz))
         .route("/static/{file}", get(file))
-        .merge(Auth::routes())
-        .fallback(async || missing())
-        .layer(middleware::from_fn(protect))
-        .with_state(App { auth, edition, parts: Arc::new(parts), db }))
+        .merge(tiny_ward::patients());
+    if parts.contains(&Part::Wards) {
+        routes = routes.merge(tiny_ward::wards());
+    }
+    Ok(routes.merge(Auth::routes()).fallback(async || missing()).layer(middleware::from_fn(protect)).with_state(App {
+        auth,
+        origin,
+        edition,
+        parts: Arc::new(parts),
+        zone,
+        db,
+    }))
 }
 
 /// Someone who works here: logged in, with at least one of the Sanatorium's roles.
+///
+/// Our forms are plain HTML and work without scripts, so they cannot send kernoid-auth's header against requests from
+/// other sites. The browser's `Origin` is checked instead: what changes something has to come from our own pages.
 pub struct Staff {
+    /// kernoid's id of the account.
+    pub subject: String,
     pub name: String,
     pub roles: BTreeSet<Role>,
+}
+
+impl Staff {
+    /// Nurses and doctors.
+    pub fn clinical(&self) -> bool {
+        self.roles.contains(&Role::Nurse) || self.roles.contains(&Role::Doctor)
+    }
 }
 
 impl FromRequestParts<App> for Staff {
     type Rejection = Response;
 
     async fn from_request_parts(parts: &mut Parts, app: &App) -> Result<Staff, Response> {
-        let who = app.auth.principal(&parts.method, &parts.headers).await.map_err(|answer| match answer.status() {
+        if !matches!(parts.method, Method::GET | Method::HEAD) && !from_our_pages(&parts.headers, &app.origin) {
+            return Err((StatusCode::FORBIDDEN, pages::from_elsewhere()).into_response());
+        }
+        let who = app.auth.principal(&Method::GET, &parts.headers).await.map_err(|answer| match answer.status() {
             StatusCode::UNAUTHORIZED => Redirect::to("/welcome").into_response(),
-            status => (status, pages::trouble()).into_response(),
+            status => (status, pages::login_trouble()).into_response(),
         })?;
         let roles = Role::known(&who.roles);
         if roles.is_empty() {
             return Err((StatusCode::FORBIDDEN, pages::no_role()).into_response());
         }
-        Ok(Staff { name: who.name.unwrap_or_else(|| "you".into()), roles })
+        let name = who.name.filter(|name| !name.trim().is_empty()).unwrap_or_else(|| who.subject.clone());
+        Ok(Staff { subject: who.subject, name, roles })
     }
 }
 
-async fn home(staff: Staff, State(app): State<App>) -> Response {
-    pages::home(&staff, app.edition, &app.parts).into_response()
+fn from_our_pages(headers: &HeaderMap, origin: &str) -> bool {
+    headers.get(header::ORIGIN).is_some_and(|value| value.as_bytes() == origin.as_bytes())
 }
 
-async fn part(staff: Staff, State(app): State<App>, Path(path): Path<String>) -> Response {
-    match Part::at(&path).filter(|part| app.parts.contains(part)) {
-        Some(part) => pages::empty_part(&staff, part).into_response(),
+/// A request that ends early: with a page of its own, or because the database failed.
+pub enum Stop {
+    Page(Response),
+    Database(sqlx::Error),
+}
+
+impl Stop {
+    pub fn with(status: StatusCode, page: impl IntoResponse) -> Stop {
+        Stop::Page((status, page).into_response())
+    }
+}
+
+impl From<sqlx::Error> for Stop {
+    fn from(error: sqlx::Error) -> Stop {
+        Stop::Database(error)
+    }
+}
+
+impl IntoResponse for Stop {
+    fn into_response(self) -> Response {
+        match self {
+            Stop::Page(response) => response,
+            Stop::Database(error) => {
+                tracing::error!(%error, "the database failed");
+                (StatusCode::SERVICE_UNAVAILABLE, pages::trouble()).into_response()
+            }
+        }
+    }
+}
+
+async fn home(who: Staff, State(app): State<App>) -> Response {
+    pages::home(&app, &who).into_response()
+}
+
+/// The parts that are not built yet.
+async fn part(who: Staff, State(app): State<App>, Path(path): Path<String>) -> Response {
+    match Part::at(&path).filter(|part| app.parts.contains(part) && !part.built()) {
+        Some(part) => pages::empty_part(&app, &who, part).into_response(),
         None => missing(),
     }
 }
@@ -110,13 +183,13 @@ async fn welcome(Query(failed): Query<Failed>) -> Response {
 }
 
 async fn readyz(State(app): State<App>) -> StatusCode {
-    match &app.db {
-        Some(db) if sqlx::query("SELECT 1").execute(db).await.is_err() => StatusCode::SERVICE_UNAVAILABLE,
-        _ => StatusCode::OK,
+    match sqlx::query("SELECT 1").execute(&app.db).await {
+        Ok(_) => StatusCode::OK,
+        Err(_) => StatusCode::SERVICE_UNAVAILABLE,
     }
 }
 
-fn missing() -> Response {
+pub fn missing() -> Response {
     (StatusCode::NOT_FOUND, pages::missing()).into_response()
 }
 
@@ -142,7 +215,8 @@ async fn protect(request: Request, next: Next) -> Response {
     let headers = response.headers_mut();
     headers.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(POLICY));
     headers.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
-    headers.insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+    // Not `no-referrer`: browsers would then send `Origin: null` with our own forms.
+    headers.insert(header::REFERRER_POLICY, HeaderValue::from_static("same-origin"));
     headers.entry(header::CACHE_CONTROL).or_insert(HeaderValue::from_static("no-store"));
     response
 }

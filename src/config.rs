@@ -18,11 +18,18 @@ pub struct Config {
     pub listen: SocketAddr,
     pub database_url: String,
     pub edition: Edition,
+    /// In which the pages show times.
+    #[serde(default = "default_time_zone")]
+    pub time_zone: String,
     /// Single parts switched on or off, against the edition.
     #[serde(default)]
     parts: BTreeMap<Part, bool>,
     /// What kernoid gave the application.
     pub login: Settings,
+}
+
+fn default_time_zone() -> String {
+    "Europe/Berlin".into()
 }
 
 impl Config {

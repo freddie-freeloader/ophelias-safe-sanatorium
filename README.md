@@ -2,7 +2,7 @@
 
 A calm hospital platform that also works with the network cable out.
 
-- 🌱 **Now:** phase 0, the seedbed. An empty app you can log in to.
+- 🛏️ **Now:** phase 1, the tiny ward. Patients, beds, and a log of every look.
 - 🧸 **Invented patients only.** Real ones wait for the safety gate (phase 6).
 - 🏡 **Only on this Mac.** No copy online, and no regular backup for now.
 - 🗺️ **The plan:** [plan/ROADMAP.md](plan/ROADMAP.md), or as a [cute PDF](plan/roadmap.pdf)
@@ -17,8 +17,25 @@ A calm hospital platform that also works with the network cable out.
 | Start as a doctor practice | `SANATORIUM_EDITION=practice devenv up -d` |
 
 - 🌐 Then open <http://sanatorium.localhost:8181>
-- 👩‍⚕️ The first start makes invented staff: a nurse, a doctor, the front desk, and one visitor who may not come in
+- 👩‍⚕️ The first start makes invented staff: two nurses on two wards, a doctor, the front desk, and one visitor who may not come in
 - 🗑️ Everything it keeps is in `.devenv/state/sanatorium`. Without that folder it begins again, with new staff
+
+## Try the tiny ward 🛏️
+
+1. Log in as **nell** (nurse on Moonflower) and choose *Someone arrives*
+2. Move the patient to another bed, and correct a name
+3. In a private window, log in as **nico** (nurse on Starlight). They see nobody of Moonflower, except with *Emergency*
+4. As nell, open the record and then *Who has looked at this record*
+5. Discharge the patient. From now on only **fern** (front desk) finds the record
+
+## Who sees what 👀
+
+- **Nurses and doctors:** the patients who lie on their own wards now
+- **Front desk:** everyone. **Practice edition:** the whole small team sees everyone
+- **Emergency:** a nurse or doctor gives a reason, and can read that one record for 60 minutes
+- **Every look is written down first.** If that fails, the page is not shown
+- The program's own database account can add to the log and to old versions, but not change or delete them
+- Wards, beds and who works there: `.devenv/state/sanatorium/house.toml`, read at every start
 
 ## Check it ✅
 
@@ -26,7 +43,7 @@ A calm hospital platform that also works with the network cable out.
 devenv shell -- check
 ```
 
-- 🔎 Formatting, warnings and the quick tests
+- 🔎 Formatting, warnings and the quick tests, each with an empty database of its own
 - 🔌 `dev/check-offline.sh`: a fresh Sanatorium with the internet blocked, used by a real browser. It first proves that the block works. macOS only so far
 
 ## A copy, if you want one 💾
@@ -48,9 +65,14 @@ devenv shell -- backup /Volumes/<disk>/<folder>
 | --- | --- |
 | `src/roles.rs` | Nurse, doctor, front desk |
 | `src/parts.rs` | The parts, and which edition has them |
+| `src/access.rs` | Who may see which patient, emergency access, the log |
+| `src/patients.rs`, `src/wards.rs` | Patients and their versions; beds, stays, the board |
+| `src/tiny_ward.rs` | What happens on each click |
+| `migrations/` | The tables, and what the program may do with them |
+| `src/house.rs` | Reads `house.toml` |
 | `src/web.rs` | Who may come in, and the addresses |
 | `src/pages.rs`, `static/` | The pages, their look, the fonts |
-| `dev/stack.sh`, `dev/setup.sh` | Start everything together, and the first setup |
+| `dev/stack.sh`, `dev/setup*.sh` | Start everything together, and the first setup |
 | `e2e/`, `tests/` | Browser tests, page tests |
 
 To switch single parts, add a table to the configuration (`Config` in `src/config.rs`):

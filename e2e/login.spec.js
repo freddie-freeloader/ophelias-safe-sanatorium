@@ -1,20 +1,5 @@
-const { test, expect } = require('@playwright/test');
 const { execFileSync } = require('node:child_process');
-const { readFileSync } = require('node:fs');
-
-const state = process.env.SANATORIUM_STATE;
-const staff = JSON.parse(readFileSync(`${state}/staff.json`, 'utf8'));
-
-async function logIn(page, who, password = staff.password) {
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Log in' }).click();
-  await page.locator('input[name=address]').fill(`${who}@sanatorium.example`);
-  const secret = page.locator('input[name=password]');
-  // kernoid may ask for the address first.
-  if (!(await secret.isVisible())) await page.keyboard.press('Enter');
-  await secret.fill(password);
-  await page.keyboard.press('Enter');
-}
+const { test, expect, logIn, staff, state } = require('./house');
 
 for (const [who, name, role] of [
   ['nell', 'Nell Nightlight', 'Nurse'],
@@ -48,14 +33,14 @@ test('a wrong password does not come in', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Welcome', exact: true })).toBeVisible();
 });
 
-test('the hospital has wards, and no waiting room', async ({ page }) => {
+test('the hospital has operations to come, and no waiting room', async ({ page }) => {
   await logIn(page, 'nell');
-  await page.getByRole('link', { name: 'Wards and beds' }).click();
+  await page.getByRole('link', { name: 'Operations' }).click();
   await expect(page.getByText('This part is not built yet.')).toBeVisible();
   expect((await page.goto('/waiting-room')).status()).toBe(404);
 });
 
-// Last, because it takes the account away.
+// Last of all (the files run by name), because it takes the account away.
 test('an account that is switched off is out within seconds', async ({ page }) => {
   await logIn(page, 'fern');
   await expect(page.getByRole('heading', { name: 'Hello, Fern Foxglove' })).toBeVisible();

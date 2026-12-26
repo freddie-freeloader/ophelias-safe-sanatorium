@@ -11,8 +11,11 @@ description = "Ophelia's Safe Sanatorium: a calm hospital platform beside kernoi
 axum = "0.8.9"
 # The same release as the kernoid in devenv.yaml.
 kernoid-auth = "=0.10.0"
+# With the time zones built in, so that nothing depends on the machine.
+jiff = { version = "1", features = ["tzdb-bundle-always"] }
+maud = { version = "0.28", features = ["axum"] }
 serde = { version = "1", features = ["derive"] }
-sqlx = { version = "0.9", default-features = false, features = ["postgres", "runtime-tokio"] }
+sqlx = { version = "0.9", default-features = false, features = ["derive", "macros", "migrate", "postgres", "runtime-tokio"] }
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "time"] }
 toml = "1"
 tracing = "0.1"
@@ -20,7 +23,6 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 [dev-dependencies]
 http-body-util = "0.1"
-jiff = "1"
 tower = { version = "0.5", features = ["util"] }
 
 [lints.rust]

@@ -38,8 +38,12 @@ in
     cd "$DEVENV_ROOT"
     cargo fmt --check
     cargo clippy --quiet --all-targets -- -D warnings
-    cargo test --quiet
-    dev/check-offline.sh
+    cargo build --quiet
+    cargo test --quiet --no-run
+    # Side by side: neither needs the other.
+    dev/check-offline.sh & offline=$!
+    dev/with-database.sh cargo test --quiet || { wait $offline; exit 1; }
+    wait $offline
   '';
 
   # The whole history in one file: backup /Volumes/<disk>/<folder>

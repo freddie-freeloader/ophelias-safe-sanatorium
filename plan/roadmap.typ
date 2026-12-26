@@ -210,12 +210,16 @@ The practice edition is the hospital edition with fewer rooms in the house. Fixe
 ], [you log in with the network cable out.])
 
 #phase(1, blush, [Tiny ward 🛏️], [
+  🛏️ Built on 26 December 2026.
   - Add, find and correct a patient. Old values stay visible.
   - Admit, move to another bed, discharge.
   - A ward board: who lies where.
   - Rules: staff see patients of their own ward.
   - Emergency access: allowed with a reason, ends by itself, always logged.
   - Read log: who opened which record, and when.
+  - The Sanatorium uses its own small rules, not kernoid's rules engine: they read the same list that says who lies where, so the two can never disagree.
+  - Emergency access is for reading and lasts 60 minutes. After a discharge, the ward no longer sees the record. The front desk sees everyone.
+  - Not yet: a page for failed emergency tries (they are logged already), and one for changing wards and staff (a file, for now).
 ], [one invented patient goes from admission to discharge, and the log shows every look.])
 
 #phase("C", lilac, [Staff computers and tablets 💻], [

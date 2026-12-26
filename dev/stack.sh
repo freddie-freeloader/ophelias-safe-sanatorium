@@ -102,6 +102,13 @@ allow_private_networks = true
 filter = "warn"
 TOML
 
+# The program itself works with few rights: it can add to the log, and never change it (migrations/).
+psql -qv ON_ERROR_STOP=1 -d sanatorium <<'SQL'
+SELECT 'CREATE ROLE sanatorium_app LOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'sanatorium_app') \gexec
+GRANT CONNECT ON DATABASE sanatorium TO sanatorium_app;
+SQL
+export SANATORIUM_OWNER_URL="postgres://sanatorium@localhost/sanatorium?host=$PGHOST"
+
 kernoid --config "$config" migrate >/dev/null
 kernoid --config "$config" serve &
 servers+=($!)
@@ -111,15 +118,20 @@ if [ ! -f "$state/setup.done" ]; then
     "$here/setup.sh"
     touch "$state/setup.done"
 fi
+# Phase 1: a second ward needs a second nurse.
+[ -f "$state/house.toml" ] || "$here/setup-wards.sh"
+
+"$program" migrate
+"$program" house "$state/house.toml"
 
 cat >"$state/sanatorium.toml" <<TOML
 listen = "127.0.0.1:$SANATORIUM_PORT"
-database_url = "postgres://sanatorium@localhost/sanatorium?host=$PGHOST"
+database_url = "postgres://sanatorium_app@localhost/sanatorium?host=$PGHOST"
 edition = "$edition"
 
 $(cat "$state/login.toml")
 TOML
-"$program" "$state/sanatorium.toml" &
+env -u SANATORIUM_OWNER_URL "$program" serve "$state/sanatorium.toml" &
 servers+=($!)
 wait_for "the Sanatorium" curl -fsS "http://127.0.0.1:$SANATORIUM_PORT/readyz"
 echo "🌷 $SANATORIUM_URL ($edition edition). Who can log in: $state/staff.txt"

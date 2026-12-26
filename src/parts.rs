@@ -115,6 +115,11 @@ impl Part {
         }
     }
 
+    /// Whether there is something behind the door yet.
+    pub fn built(self) -> bool {
+        matches!(self, Part::Patients | Part::Wards)
+    }
+
     pub fn at(path: &str) -> Option<Part> {
         Part::ALL.into_iter().find(|part| part.path() == path)
     }

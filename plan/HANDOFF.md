@@ -5,7 +5,9 @@ For the agent that takes over on Ophelia's Mac. Written on 26 December 2026.
 ## Where things stand
 
 - **Phase 0 is built** (26 December 2026), after Ophelia's yes: an empty app with login, three roles and both editions. See the `README.md` one folder up.
-- **Phase 1 is not approved yet.** Ask before you build it.
+- **Phase 1 is built** (26 December 2026), after Ophelia's yes: patients, beds, the ward board, own-ward rules, emergency access and the read log.
+- **Phase C and phase 2 are not approved yet.** Ask before you build them.
+- Gordon's choices in phase 1, not Ophelia's: rules in our own SQL (`src/access.rs`) instead of `kernoid-access`; emergency access lasts 60 minutes and is for reading; the front desk sees every patient; after a discharge the ward no longer sees the record; in the practice edition the whole team sees everyone.
 - **No regular backup, by Ophelia's decision** (26 December 2026): "local is fine for now". Do not set one up or keep asking. `devenv shell -- backup <folder>` makes a copy by hand.
 - This folder was moved here from the Mental log checkout. The code around it is a local git repository without a remote. Keep it that way until Ophelia says otherwise.
 - It runs kernoid 0.10.0, because that release was already built on this Mac. The notes below were checked against 0.10.1.
@@ -37,11 +39,11 @@ For the agent that takes over on Ophelia's Mac. Written on 26 December 2026.
 | --- | --- |
 | `ROADMAP.md` | The plan as text. Read this first |
 | `roadmap.typ` | Source of the PDF |
-| `roadmap.pdf` | The PDF, 15 pages, A5 |
+| `roadmap.pdf` | The PDF, 16 pages, A5 |
 | `devenv.nix`, `devenv.yaml`, `devenv.lock` | The build setup of the PDF. The app has its own, one folder up |
 | `README.md` | How to build the PDF |
 
-- The plan also lives in a [Claude Doc](https://claude.ai/artifact/Yb8e84udpFZ5DrTSAzvQSG). It is behind: it does not have the settled decisions, phase C or phase 0's state yet.
+- The plan also lives in a [Claude Doc](https://claude.ai/artifact/Yb8e84udpFZ5DrTSAzvQSG). It is behind: it does not have the settled decisions, phase C, or the state of phases 0 and 1 yet.
 - When the plan changes, change `ROADMAP.md` and `roadmap.typ` together. Say that the Doc is behind if you cannot edit it.
 - The PDF builds on Linux with devenv 2.4.0, and on Ophelia's Mac too.
 
@@ -66,4 +68,4 @@ Read from its docs, design papers (`kpr/`) and a search of the code. Nothing was
 
 ## Good first step
 
-Once there is a yes, go on with phase 1 in `ROADMAP.md`.
+Once there is a yes, go on with phase C in `ROADMAP.md`.
