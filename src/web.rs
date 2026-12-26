@@ -20,7 +20,7 @@ use serde::Deserialize;
 use sqlx::PgPool;
 
 use crate::{
-    pages,
+    computers, pages,
     parts::{Edition, Part},
     roles::Role,
     tiny_ward,
@@ -38,6 +38,8 @@ pub struct App {
     pub edition: Edition,
     pub parts: Arc<BTreeSet<Part>>,
     pub zone: TimeZone,
+    pub staff_computer_port: u16,
+    pub tickets: computers::Tickets,
     pub db: PgPool,
 }
 
@@ -60,6 +62,7 @@ pub fn app(
     edition: Edition,
     parts: BTreeSet<Part>,
     zone: TimeZone,
+    staff_computer_port: u16,
     db: PgPool,
 ) -> Result<Router, Box<dyn Error>> {
     let origin =
@@ -77,7 +80,7 @@ pub fn app(
         .route("/static/{file}", get(file))
         .merge(tiny_ward::patients());
     if parts.contains(&Part::Wards) {
-        routes = routes.merge(tiny_ward::wards());
+        routes = routes.merge(tiny_ward::wards()).merge(computers::routes());
     }
     Ok(routes.merge(Auth::routes()).fallback(async || missing()).layer(middleware::from_fn(protect)).with_state(App {
         auth,
@@ -85,6 +88,8 @@ pub fn app(
         edition,
         parts: Arc::new(parts),
         zone,
+        staff_computer_port,
+        tickets: Default::default(),
         db,
     }))
 }
@@ -101,6 +106,10 @@ pub struct Staff {
 }
 
 impl Staff {
+    pub fn role_names(&self) -> String {
+        self.roles.iter().map(|role| role.name()).collect::<Vec<_>>().join(", ")
+    }
+
     /// Nurses and doctors.
     pub fn clinical(&self) -> bool {
         self.roles.contains(&Role::Nurse) || self.roles.contains(&Role::Doctor)
@@ -193,11 +202,12 @@ pub fn missing() -> Response {
     (StatusCode::NOT_FOUND, pages::missing()).into_response()
 }
 
-async fn file(Path(name): Path<String>) -> Response {
+pub async fn file(Path(name): Path<String>) -> Response {
     const WOFF2: &str = "font/woff2";
     let (kind, bytes): (&str, &'static [u8]) = match name.as_str() {
         "style.css" => ("text/css; charset=utf-8", include_bytes!("../static/style.css")),
         "app.js" => ("text/javascript; charset=utf-8", include_bytes!("../static/app.js")),
+        "staff-computer.js" => ("text/javascript; charset=utf-8", include_bytes!("../static/staff-computer.js")),
         "fraunces-500-latin.woff2" => (WOFF2, include_bytes!("../static/fonts/fraunces-500-latin.woff2")),
         "fraunces-500-latin-ext.woff2" => (WOFF2, include_bytes!("../static/fonts/fraunces-500-latin-ext.woff2")),
         "outfit-400-latin.woff2" => (WOFF2, include_bytes!("../static/fonts/outfit-400-latin.woff2")),
@@ -210,7 +220,7 @@ async fn file(Path(name): Path<String>) -> Response {
 }
 
 /// On every answer: nothing from elsewhere, and pages about people are not kept by the browser.
-async fn protect(request: Request, next: Next) -> Response {
+pub async fn protect(request: Request, next: Next) -> Response {
     let mut response = next.run(request).await;
     let headers = response.headers_mut();
     headers.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(POLICY));

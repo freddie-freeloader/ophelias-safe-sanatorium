@@ -2,7 +2,8 @@
 
 A calm hospital platform that also works with the network cable out.
 
-- 🛏️ **Now:** phase 1, the tiny ward. Patients, beds, and a log of every look.
+- 🛏️ **Now:** phase 1, the tiny ward. Patients, beds, and a log of every look
+- 🕯️ **And a first piece of phase C:** the ward board stays readable while the server is down
 - 🧸 **Invented patients only.** Real ones wait for the safety gate (phase 6).
 - 🏡 **Only on this Mac.** No copy online, and no regular backup for now.
 - 🗺️ **The plan:** [plan/ROADMAP.md](plan/ROADMAP.md), or as a [cute PDF](plan/roadmap.pdf)
@@ -27,6 +28,22 @@ A calm hospital platform that also works with the network cable out.
 3. In a private window, log in as **nico** (nurse on Starlight). They see nobody of Moonflower, except with *Emergency*
 4. As nell, open the record and then *Who has looked at this record*
 5. Discharge the patient. From now on only **fern** (front desk) finds the record
+
+## Switch the server off 🕯️
+
+You need a USB security key with a PIN (FIDO2, with the "hmac-secret" extension), and Chrome or another Chromium browser.
+
+1. Log in as **nell**, choose *My key* and add your key
+2. Open the staff computer at <http://localhost:8182> and choose *Go on*. From then on, the Sanatorium's pages know the way back
+3. `devenv processes stop sanatorium`: PostgreSQL, kernoid and the Sanatorium are gone
+4. After about ten seconds, the open page offers the emergency copy. Open it with your key
+5. `devenv processes start sanatorium`: soon the look is in the log of each patient it showed
+
+- 🔑 The copy is sealed to the nurses and doctors of the ward. Neither the server nor the staff computer keeps anything that opens it
+- ⏳ It deletes itself after 8 hours, on a tablet after 2
+- 📱 Lost? *Wards*, then *Staff computers of the ward*. It gets no new copies
+- 🙋 A forgotten key means asking a colleague: Ophelia's choice
+- ⚠️ Whoever leaves has to come out of `house.toml` too. Switching off the account in kernoid alone does not end their key
 
 ## Who sees what 👀
 
@@ -70,9 +87,13 @@ devenv shell -- backup /Volumes/<disk>/<folder>
 | `src/tiny_ward.rs` | What happens on each click |
 | `migrations/` | The tables, and what the program may do with them |
 | `src/house.rs` | Reads `house.toml` |
+| `src/emergency_copy.rs` | How a ward's copy is sealed and opened |
+| `src/computers.rs` | Security keys, staff computers, and their late looks |
+| `src/staff_computer.rs`, `src/bin/` | The program on each staff computer |
 | `src/web.rs` | Who may come in, and the addresses |
 | `src/pages.rs`, `static/` | The pages, their look, the fonts |
 | `dev/stack.sh`, `dev/setup*.sh` | Start everything together, and the first setup |
+| `dev/staff-computer.sh` | A staff computer on this Mac |
 | `e2e/`, `tests/` | Browser tests, page tests |
 | `trials/` | Small experiments, not part of the program |
 

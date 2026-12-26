@@ -8,6 +8,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 state=${SANATORIUM_STATE:?where to keep the data}
 program=${SANATORIUM_PROGRAM:-$here/../target/debug/sanatorium}
 export KERNOID_PORT=${KERNOID_PORT:-8180} SANATORIUM_PORT=${SANATORIUM_PORT:-8181}
+staff_computer_port=${STAFF_COMPUTER_PORT:-8182}
 edition=${SANATORIUM_EDITION:-hospital}
 export KERNOID_HOST=login.sanatorium.localhost
 export SANATORIUM_URL="http://sanatorium.localhost:$SANATORIUM_PORT"
@@ -123,11 +124,18 @@ fi
 
 "$program" migrate
 "$program" house "$state/house.toml"
+# Phase C: one staff computer, for trying out what happens when all of this here is down (staff-computer.sh).
+if [ "$edition" = hospital ] && [ ! -f "$state/staff-computer/token" ]; then
+    mkdir -p "$state/staff-computer"
+    "$program" computer "Moonflower desk" Moonflower >"$state/staff-computer/token.new"
+    mv "$state/staff-computer/token.new" "$state/staff-computer/token"
+fi
 
 cat >"$state/sanatorium.toml" <<TOML
 listen = "127.0.0.1:$SANATORIUM_PORT"
 database_url = "postgres://sanatorium_app@localhost/sanatorium?host=$PGHOST"
 edition = "$edition"
+staff_computer_port = $staff_computer_port
 
 $(cat "$state/login.toml")
 TOML

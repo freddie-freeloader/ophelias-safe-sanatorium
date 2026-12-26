@@ -7,7 +7,7 @@
 - **A security key works**: a small USB key for each person, with a PIN and a touch. No server, no internet
 - **A short PIN alone does not**: a thief with the tablet's disk guesses it
 - **Four random words work too**, but they are hard to remember for something so rare. Good as a spare in a sealed envelope
-- Not decided yet: this is Gordon's suggestion, and Ophelia chooses
+- **Ophelia chose security keys only** (26 December 2026). It is built now: `src/emergency_copy.rs`
 
 ## How the security key does it 🔑
 

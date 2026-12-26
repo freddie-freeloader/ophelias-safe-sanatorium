@@ -21,11 +21,18 @@ pub struct Config {
     /// In which the pages show times.
     #[serde(default = "default_time_zone")]
     pub time_zone: String,
+    /// Where the staff computers' own program listens, on each of them (`staff-computer`).
+    #[serde(default = "default_staff_computer_port")]
+    pub staff_computer_port: u16,
     /// Single parts switched on or off, against the edition.
     #[serde(default)]
     parts: BTreeMap<Part, bool>,
     /// What kernoid gave the application.
     pub login: Settings,
+}
+
+fn default_staff_computer_port() -> u16 {
+    8182
 }
 
 fn default_time_zone() -> String {

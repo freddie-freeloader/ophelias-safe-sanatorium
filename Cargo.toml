@@ -6,6 +6,7 @@ rust-version = "1.94"
 license = "AGPL-3.0-or-later"
 publish = false
 description = "Ophelia's Safe Sanatorium: a calm hospital platform beside kernoid"
+default-run = "sanatorium"
 
 [dependencies]
 axum = "0.8.9"
@@ -13,8 +14,13 @@ axum = "0.8.9"
 kernoid-auth = "=0.10.0"
 # With the time zones built in, so that nothing depends on the machine.
 jiff = { version = "1", features = ["tzdb-bundle-always"] }
+# What the emergency copies are sealed with, and how staff computers ask for them. Both came with kernoid-auth already.
+kernoid-codec = "0.10.1"
+kernoid-crypt = { version = "0.10.1", features = ["secret"] }
+kernoid-http = { version = "0.10.1", features = ["json"] }
 maud = { version = "0.28", features = ["axum"] }
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 sqlx = { version = "0.9", default-features = false, features = ["derive", "macros", "migrate", "postgres", "runtime-tokio"] }
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "time"] }
 toml = "1"

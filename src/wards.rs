@@ -37,18 +37,27 @@ pub struct Line {
     pub admitted: Option<i64>,
 }
 
+const BOARD: &str = "SELECT w.name AS ward, b.name AS bed, n.id AS patient, n.given_name, n.family_name,
+        n.born::text AS born, extract(epoch FROM n.admitted)::bigint AS admitted
+    FROM beds b JOIN wards w ON w.id = b.ward LEFT JOIN patient_now n ON n.bed = b.id";
+
 pub async fn board(db: &mut PgConnection, subject: &str, everywhere: bool) -> Result<Vec<Line>, sqlx::Error> {
-    sqlx::query_as(
-        "SELECT w.name AS ward, b.name AS bed, n.id AS patient, n.given_name, n.family_name, n.born::text AS born,
-             extract(epoch FROM n.admitted)::bigint AS admitted
-         FROM beds b JOIN wards w ON w.id = b.ward LEFT JOIN patient_now n ON n.bed = b.id
-         WHERE $1 OR w.id IN (SELECT ward FROM ward_staff WHERE subject = $2 AND until IS NULL)
-         ORDER BY w.name, b.name",
-    )
+    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{BOARD} WHERE $1 OR w.id IN (SELECT ward FROM ward_staff WHERE subject = $2 AND until IS NULL)
+         ORDER BY w.name, b.name"
+    )))
     .bind(everywhere)
     .bind(subject)
     .fetch_all(db)
     .await
+}
+
+/// The board of one ward.
+pub async fn board_of(db: &mut PgConnection, ward: i64) -> Result<Vec<Line>, sqlx::Error> {
+    sqlx::query_as(sqlx::AssertSqlSafe(format!("{BOARD} WHERE w.id = $1 ORDER BY b.name")))
+        .bind(ward)
+        .fetch_all(db)
+        .await
 }
 
 /// What came of a wish for a bed.

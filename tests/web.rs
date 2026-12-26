@@ -14,7 +14,14 @@ use kernoid_auth::{
     relying::{Principal, Settings},
     sessions::{MemorySessions, Session, Sessions},
 };
-use sanatorium::{house::House, parts::Edition, web};
+use kernoid_codec::base64::URL_SAFE_NO_PAD;
+use sanatorium::{
+    computers::{self, NewKey},
+    emergency_copy::{self, Copy, Note},
+    house::House,
+    parts::Edition,
+    web,
+};
 use sqlx::{Executor, PgPool, postgres::PgPoolOptions};
 use tower::ServiceExt;
 
@@ -95,7 +102,7 @@ async fn open(db: PgPool, edition: Edition) -> Opened {
         .await
         .unwrap();
     let parts = edition.with(&BTreeMap::new()).unwrap();
-    let app = web::app(login, Arc::new(sessions), edition, parts, TimeZone::UTC, few_rights).unwrap();
+    let app = web::app(login, Arc::new(sessions), edition, parts, TimeZone::UTC, 8182, few_rights).unwrap();
     Opened { app, db }
 }
 
@@ -160,8 +167,18 @@ const BEA: &str = "given_name=Bea&family_name=Buttercup&born=1980-05-04&contact=
 #[sqlx::test]
 async fn without_a_login_every_page_leads_to_the_welcome(db: PgPool) {
     let house = open(db, Edition::Hospital).await;
-    let pages =
-        ["/", "/patients", "/patients/new", "/patients/1001", "/patients/1001/looks", "/wards", "/emergency", "/x"];
+    let pages = [
+        "/",
+        "/patients",
+        "/patients/new",
+        "/patients/1001",
+        "/patients/1001/looks",
+        "/wards",
+        "/emergency",
+        "/key",
+        "/computers",
+        "/x",
+    ];
     for path in pages {
         assert_eq!(house.get("made-up", path).await.location(), "/welcome", "{path}");
         let request = Request::get(path).body(Body::empty()).unwrap();
@@ -223,7 +240,8 @@ async fn pages_are_not_kept_and_load_nothing_from_elsewhere(db: PgPool) {
         assert_eq!(answer.status, StatusCode::OK, "{path}");
         assert!(answer.headers[header::CONTENT_SECURITY_POLICY].to_str().unwrap().starts_with("default-src 'none'"));
         for elsewhere in ["http://", "https://", "url(//"] {
-            assert!(!answer.body.contains(elsewhere), "{path}");
+            // This computer itself is not elsewhere: the way to the emergency copy.
+            assert!(!answer.body.replace("http://localhost:", "").contains(elsewhere), "{path}");
         }
         if !path.starts_with("/static") {
             assert_eq!(answer.headers[header::CACHE_CONTROL], "no-store", "{path}");
@@ -532,15 +550,29 @@ async fn the_program_cannot_change_what_was_written(db: PgPool) {
 
     let mut app = house.db.acquire().await.unwrap();
     app.execute("SET ROLE sanatorium_app").await.unwrap();
-    for table in
-        ["looks", "patient_versions", "patients", "emergencies", "stays", "places", "wards", "beds", "ward_staff"]
-    {
+    for table in [
+        "computers",
+        "security_keys",
+        "copies",
+        "looks",
+        "patient_versions",
+        "patients",
+        "emergencies",
+        "stays",
+        "places",
+        "wards",
+        "beds",
+        "ward_staff",
+    ] {
         for sql in [format!("DELETE FROM {table}"), format!("TRUNCATE {table} CASCADE")] {
             assert!(app.execute(sqlx::AssertSqlSafe(sql.clone())).await.is_err(), "{sql}");
         }
     }
     for sql in [
         "UPDATE looks SET name = 'x'",
+        "UPDATE security_keys SET receiving = ''",
+        "UPDATE copies SET patients = '{}'",
+        "INSERT INTO computers (name, ward, tablet, token_hash) VALUES ('x', 1, false, '')",
         "UPDATE patient_versions SET given_name = 'x'",
         "UPDATE emergencies SET until = now()",
         "UPDATE stays SET since = now()",
@@ -563,4 +595,159 @@ async fn what_cannot_be_logged_is_not_shown(db: PgPool) {
         assert_eq!(answer.status, StatusCode::SERVICE_UNAVAILABLE, "{path}");
         assert!(!answer.body.contains("Bea"), "{path}");
     }
+}
+
+// ---- Phase C: the emergency copy ----
+
+const DESK: &str = "Moonflower desk";
+
+impl Opened {
+    async fn computer(&self, name: &str, tablet: bool) -> String {
+        computers::add(&self.db, name, "Moonflower", tablet).await.unwrap()
+    }
+
+    /// As a staff computer asks.
+    async fn device(&self, token: &str, method: &str, path: &str, body: &impl serde::Serialize) -> Answer {
+        let request = Request::builder()
+            .method(method)
+            .uri(path)
+            .header(header::AUTHORIZATION, format!("Bearer {token}"))
+            .header(header::CONTENT_TYPE, "application/json");
+        self.ask(request.body(Body::from(serde_json::to_vec(body).unwrap())).unwrap()).await
+    }
+
+    async fn copy(&self, token: &str) -> Copy {
+        let answer = self.device(token, "GET", "/computer/copy", &()).await;
+        assert_eq!(answer.status, StatusCode::OK);
+        serde_json::from_str(&answer.body).unwrap()
+    }
+
+    async fn ticket(&self, who: &str) -> String {
+        let page = self.post(who, "/key", "").await.body;
+        page.split_once("/add#").unwrap().1.split_once('"').unwrap().0.to_owned()
+    }
+
+    /// Adds a key whose secret is `secret`, with the credential's name `credential`.
+    async fn add_key(&self, token: &str, ticket: &str, credential: &str, secret: [u8; 32]) -> StatusCode {
+        let receiving = URL_SAFE_NO_PAD.encode(emergency_copy::receiving(secret));
+        let key = NewKey { ticket: ticket.into(), credential: credential.into(), receiving };
+        self.device(token, "POST", "/computer/keys", &key).await.status
+    }
+}
+
+#[sqlx::test]
+async fn a_copy_opens_for_the_nurses_and_doctors_of_the_ward_alone(db: PgPool) {
+    let house = open(db, Edition::Hospital).await;
+    let desk = house.computer(DESK, false).await;
+    for (who, credential, secret) in [("nell", "bmVsbA", 1), ("nico", "bmljbw", 2), ("dahlia", "ZGFobGlh", 3)] {
+        let ticket = house.ticket(who).await;
+        assert_eq!(house.add_key(&desk, &ticket, credential, [secret; 32]).await, StatusCode::NO_CONTENT);
+        // Each ticket works once.
+        assert_eq!(house.add_key(&desk, &ticket, credential, [secret; 32]).await, StatusCode::FORBIDDEN);
+    }
+    house.bea().await;
+    let copy = house.copy(&desk).await;
+    let opened = copy.open("bmVsbA", [1; 32]).unwrap();
+    assert_eq!((opened.subject.as_str(), opened.beds.len()), ("nell", 2));
+    assert_eq!(opened.beds[0].patient.as_ref().unwrap().name, "Bea Buttercup");
+    assert!(copy.open("ZGFobGlh", [3; 32]).is_some());
+    assert!(copy.open("bmljbw", [2; 32]).is_none(), "nico works on Starlight");
+    assert_eq!(copy.about.ends_at - copy.about.made_at, 8 * 3600);
+    let tablet = house.computer("Moonflower tablet", true).await;
+    let about = house.copy(&tablet).await.about;
+    assert_eq!(about.ends_at - about.made_at, 2 * 3600);
+
+    // Off the ward, or the key removed or replaced: not in the next copy.
+    toml::from_str::<House>("[[ward]]\nname = \"Moonflower\"\nbeds = []\nstaff = [\"nell\"]")
+        .unwrap()
+        .write(&house.db)
+        .await
+        .unwrap();
+    assert!(house.copy(&desk).await.open("ZGFobGlh", [3; 32]).is_none());
+    let ticket = house.ticket("nell").await;
+    house.add_key(&desk, &ticket, "bmV3", [4; 32]).await;
+    let copy = house.copy(&desk).await;
+    assert!(copy.open("bmVsbA", [1; 32]).is_none() && copy.open("bmV3", [4; 32]).is_some());
+    house.post("nell", "/key/remove", "").await;
+    assert!(house.copy(&desk).await.credentials().is_empty());
+}
+
+#[sqlx::test]
+async fn only_staff_computers_get_copies_and_a_lost_one_gets_none(db: PgPool) {
+    let house = open(db, Edition::Hospital).await;
+    let desk = house.computer(DESK, false).await;
+    for token in ["", "made-up"] {
+        assert_eq!(house.device(token, "GET", "/computer/copy", &()).await.status, StatusCode::UNAUTHORIZED);
+    }
+    // Being logged in is not enough.
+    assert_eq!(house.get("nell", "/computer/copy").await.status, StatusCode::UNAUTHORIZED);
+    // A new token ends the old one.
+    let newer = house.computer(DESK, false).await;
+    assert_eq!(house.device(&desk, "GET", "/computer/copy", &()).await.status, StatusCode::UNAUTHORIZED);
+    house.copy(&newer).await;
+
+    let id: i64 = sqlx::query_scalar("SELECT id FROM computers").fetch_one(&house.db).await.unwrap();
+    let lost = format!("/computers/{id}/lost");
+    assert_eq!(house.post("nico", &lost, "").await.status, StatusCode::NOT_FOUND);
+    assert!(!house.get("nico", "/computers").await.body.contains(DESK));
+    house.copy(&newer).await;
+    let ticket = house.ticket("nell").await;
+    assert_eq!(house.post("nell", &lost, "").await.location(), "/computers?done=lost");
+    assert_eq!(house.device(&newer, "GET", "/computer/copy", &()).await.status, StatusCode::GONE);
+    assert_eq!(house.add_key(&newer, &ticket, "bmVsbA", [1; 32]).await, StatusCode::GONE);
+    assert!(house.get("nell", "/computers").await.body.contains("Reported lost"));
+}
+
+#[sqlx::test]
+async fn looks_without_the_server_join_the_log_once(db: PgPool) {
+    let house = open(db, Edition::Hospital).await;
+    let (desk, other) = (house.computer(DESK, false).await, house.computer("Another desk", false).await);
+    let ticket = house.ticket("nell").await;
+    house.add_key(&desk, &ticket, "bmVsbA", [1; 32]).await;
+    let bea = house.bea().await;
+    let copy = house.copy(&desk).await.about.copy;
+    // The same people and patients: the same row. Others: a new one.
+    assert_eq!(house.copy(&desk).await.about.copy, copy);
+    house.post("nell", &format!("/patients/{bea}/discharge"), &format!("place={}", house.place(bea).await)).await;
+    assert_ne!(house.copy(&desk).await.about.copy, copy);
+
+    let now = Timestamp::now().as_second();
+    let note = |id: &str, copy, subject: &str, at| Note { id: id.into(), copy, subject: subject.into(), at };
+    let notes = [note("a", copy, "nell", now - 600), note("b", copy, "nell", now + 9999), note("c", copy, "nico", now)];
+    for _ in 0..2 {
+        let answer = house.device(&desk, "POST", "/computer/looks", &notes).await;
+        assert_eq!(serde_json::from_str::<Vec<String>>(&answer.body).unwrap(), ["a", "b"], "nico was not in it");
+    }
+    let answer = house.device(&other, "POST", "/computer/looks", &[note("d", copy, "nell", now)]).await;
+    assert_eq!(answer.body, "[]", "not a copy of this computer");
+    assert_eq!(house.log(bea).await, ["nell copy own_ward", "nell copy own_ward"]);
+    let (early, future): (i64, i64) = sqlx::query_as(
+        "SELECT count(*) FILTER (WHERE at < now() - interval '9 minutes'), count(*) FILTER (WHERE at > now()) FROM looks",
+    )
+    .fetch_one(&house.db)
+    .await
+    .unwrap();
+    assert_eq!((early, future), (1, 0));
+    assert!(house.get("fern", &format!("/patients/{bea}/looks")).await.body.contains("on Moonflower desk"));
+}
+
+#[sqlx::test]
+async fn keys_are_for_nurses_and_doctors_and_must_be_real(db: PgPool) {
+    let house = open(db, Edition::Hospital).await;
+    let desk = house.computer(DESK, false).await;
+    for answer in [house.get("fern", "/key").await, house.post("fern", "/key", "").await] {
+        assert_eq!(answer.status, StatusCode::FORBIDDEN);
+    }
+    let ticket = house.ticket("nell").await;
+    for (credential, receiving) in [("", "AAAA"), ("bmVsbA", "AAAA"), ("bmVsbA", "?")] {
+        let key = NewKey { ticket: ticket.clone(), credential: credential.into(), receiving: receiving.into() };
+        assert_eq!(house.device(&desk, "POST", "/computer/keys", &key).await.status, StatusCode::BAD_REQUEST);
+    }
+    assert_eq!(house.add_key(&desk, "made-up", "bmVsbA", [1; 32]).await, StatusCode::FORBIDDEN);
+    // An older ticket ends with a newer one.
+    let newer = house.ticket("nell").await;
+    assert_eq!(house.add_key(&desk, &ticket, "bmVsbA", [1; 32]).await, StatusCode::FORBIDDEN);
+    assert_eq!(house.add_key(&desk, &newer, "bmVsbA", [1; 32]).await, StatusCode::NO_CONTENT);
+    let practice = open(house.db.clone(), Edition::Practice).await;
+    assert_eq!(practice.get("nell", "/key").await.status, StatusCode::NOT_FOUND);
 }

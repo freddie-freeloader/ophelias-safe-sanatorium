@@ -223,13 +223,16 @@ The practice edition is the hospital edition with fewer rooms in the house. Fixe
 ], [one invented patient goes from admission to discharge, and the log shows every look.])
 
 #phase("C", lilac, [Staff computers and tablets 💻], [
+  🕯️ Begun on 26 December 2026: the emergency copy works, tried with virtual security keys. The NixOS image is still to come.
   - A NixOS image for the computers and tablets staff use. It starts straight into the Sanatorium and opens nothing else.
   - Tablets to carry around the ward: big buttons, everything works by touch. They must be tablet PCs that can run NixOS. iPads and most Android tablets cannot.
   - It locks itself after a quiet moment, and changing to another person is quick.
   - *Emergency copy:* if the server is down, the ward board can still be read. It shows how old it is, and nothing can be changed.
   - The copy is small and encrypted, holds only the own ward, and deletes itself after a set time. Every look is noted and joins the read log once the server is back.
   - Tablets carry the copy too. They get lost more easily, so there it deletes itself sooner, and a tablet reported lost gets no new copies.
-  - A small trial settles how staff log in while the server is down, because kernoid's login lives on the server. Tried on 26 December 2026: a personal security key with a PIN works, a short PIN alone is guessed too fast, and four random words work as a spare. Ophelia has not chosen yet.
+  - A small trial settles how staff log in while the server is down, because kernoid's login lives on the server. Tried on 26 December 2026: a personal security key with a PIN works, a short PIN alone is guessed too fast, and four random words work as a spare.
+  - Ophelia chose security keys only: one with a PIN for every nurse and doctor. Whoever forgets theirs asks a colleague.
+  - The copy lasts 8 hours on a computer and 2 on a tablet.
   - Printing works. Until phase 5, updates are put on by hand.
 ], [the server is switched off and a nurse can still read the ward board. A tester cannot get out of the Sanatorium, and cannot read the copy without logging in.])
 

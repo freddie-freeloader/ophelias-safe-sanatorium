@@ -92,10 +92,12 @@ pub enum Look {
     Emergency,
     /// Emergency access was asked for, and nobody was found.
     EmergencyInVain,
+    /// Without the server, on a staff computer; joins the log later (`computers`).
+    Copy,
 }
 
 impl Look {
-    pub const ALL: [Look; 8] = [
+    pub const ALL: [Look; 9] = [
         Look::Record,
         Look::Correction,
         Look::Looks,
@@ -104,6 +106,7 @@ impl Look {
         Look::Known,
         Look::Emergency,
         Look::EmergencyInVain,
+        Look::Copy,
     ];
 
     pub fn key(self) -> &'static str {
@@ -116,6 +119,7 @@ impl Look {
             Look::Known => "known",
             Look::Emergency => "emergency",
             Look::EmergencyInVain => "emergency_in_vain",
+            Look::Copy => "copy",
         }
     }
 }
@@ -130,13 +134,12 @@ pub async fn note(
     patients: &[i64],
     detail: Option<&str>,
 ) -> Result<(), sqlx::Error> {
-    let roles: Vec<&str> = who.roles.iter().map(|role| role.name()).collect();
     sqlx::query(
         "INSERT INTO looks (subject, name, roles, what, why, patients, detail) VALUES ($1, $2, $3, $4, $5, $6, $7)",
     )
     .bind(&who.subject)
     .bind(&who.name)
-    .bind(roles.join(", "))
+    .bind(who.role_names())
     .bind(what.key())
     .bind(why)
     .bind(patients)
@@ -161,7 +164,7 @@ pub struct Noted {
 pub async fn looks(db: &mut PgConnection, patient: i64, lists: bool, limit: i64) -> Result<Vec<Noted>, sqlx::Error> {
     sqlx::query_as(
         "SELECT extract(epoch FROM at)::bigint AS at, name, roles, what, why, detail FROM looks
-         WHERE patients @> ARRAY[$1] AND ($2 OR what NOT IN ('board', 'list')) ORDER BY id DESC LIMIT $3",
+         WHERE patients @> ARRAY[$1] AND ($2 OR what NOT IN ('board', 'list')) ORDER BY looks.at DESC, id DESC LIMIT $3",
     )
     .bind(patient)
     .bind(lists)

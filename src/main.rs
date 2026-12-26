@@ -1,7 +1,7 @@
 use std::{error::Error, path::Path, sync::Arc, time::Duration};
 
 use kernoid_auth::sessions::{self, DbSessions, kernoid_db::Db};
-use sanatorium::{MIGRATOR, config::Config, house::House, web};
+use sanatorium::{MIGRATOR, computers, config::Config, house::House, web};
 use sqlx::PgPool;
 use tokio::signal::unix::{SignalKind, signal};
 use tracing_subscriber::EnvFilter;
@@ -9,8 +9,10 @@ use tracing_subscriber::EnvFilter;
 const USAGE: &str = "usage: sanatorium serve <configuration>   the program itself
        sanatorium migrate                 makes or updates the tables
        sanatorium house <file>            writes wards, beds and who works there
+       sanatorium computer <name> <ward> [tablet]
+                                          a staff computer, new or with a new token: prints the token
 
-migrate and house work as the owner of the database, SANATORIUM_OWNER_URL.";
+All but serve work as the owner of the database, SANATORIUM_OWNER_URL.";
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
@@ -25,6 +27,8 @@ async fn main() -> Result<(), Box<dyn Error>> {
             let house: House = toml::from_str(&std::fs::read_to_string(path)?)?;
             Ok(house.write(&owner().await?).await?)
         }
+        ["computer", name, ward] => computer(name, ward, false).await,
+        ["computer", name, ward, "tablet"] => computer(name, ward, true).await,
         _ => Err(USAGE.into()),
     }
 }
@@ -43,6 +47,11 @@ async fn migrate(owner: &PgPool) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+async fn computer(name: &str, ward: &str, tablet: bool) -> Result<(), Box<dyn Error>> {
+    println!("{}", computers::add(&owner().await?, name, ward, tablet).await?);
+    Ok(())
+}
+
 async fn serve(config: Config) -> Result<(), Box<dyn Error>> {
     let parts = config.parts()?;
     let zone = jiff::tz::TimeZone::get(&config.time_zone)?;
@@ -50,7 +59,7 @@ async fn serve(config: Config) -> Result<(), Box<dyn Error>> {
     let sessions = Arc::new(DbSessions::new(Db::from(db.clone())));
     tokio::spawn(forget_ended_sessions(sessions.clone()));
 
-    let app = web::app(config.login, sessions, config.edition, parts, zone, db)?;
+    let app = web::app(config.login, sessions, config.edition, parts, zone, config.staff_computer_port, db)?;
     let listener = tokio::net::TcpListener::bind(config.listen).await?;
     tracing::info!(address = %config.listen, edition = config.edition.name(), "the Sanatorium is open");
     let mut terminate = signal(SignalKind::terminate())?;

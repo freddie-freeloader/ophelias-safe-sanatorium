@@ -7,6 +7,8 @@ use maud::{DOCTYPE, Html, html};
 
 use crate::{
     access::{EMERGENCY_MINUTES, Look, Noted, Why, sees_everyone},
+    computers::Listed,
+    emergency_copy,
     parts::Part,
     patients::{Correction, Details, Patient, Problems, number},
     tiny_ward::Ask,
@@ -15,6 +17,18 @@ use crate::{
 };
 
 fn page(title: &str, body: Html) -> Html {
+    // On a staff computer the script shows this when the server stops answering.
+    let outage = html! {
+        p.notice role="alert" data-outage hidden {
+            "The server does not answer. What you write now would be lost. "
+            a href="/" { "Open the emergency copy" }
+        }
+    };
+    frame(title, "/static/app.js", html! { (outage) (body) })
+}
+
+/// What all pages have, those of a staff computer too (`staff_computer`).
+pub fn frame(title: &str, script: &str, body: Html) -> Html {
     html! {
         (DOCTYPE)
         html lang="en" {
@@ -24,7 +38,7 @@ fn page(title: &str, body: Html) -> Html {
                 meta name="color-scheme" content="dark light";
                 title { (title) " · Ophelia’s Safe Sanatorium" }
                 link rel="stylesheet" href="/static/style.css";
-                script src="/static/app.js" defer {}
+                script src=(script) defer {}
             }
             body { (body) }
         }
@@ -60,6 +74,7 @@ fn inside(app: &App, who: &Staff, title: &str, body: Html) -> Html {
                     @if app.wards() { a href="/wards" { "Wards" } }
                     a href="/patients" { "Patients" }
                     @if has_emergency(app, who) { a href="/emergency" { "Emergency" } }
+                    @if app.wards() && who.clinical() { a href="/key" { "My key" } }
                 }
                 p.who { strong { (who.name) } " " span.role { (roles.join(", ")) } }
                 button type="button" data-logout { "Log out" }
@@ -76,21 +91,21 @@ fn message(app: &App, who: &Staff, title: &str, text: &str, link: (&str, &str)) 
 }
 
 /// `26 Dec 2026, 20:51`
-fn when(zone: &TimeZone, seconds: i64) -> String {
+pub fn when(zone: &TimeZone, seconds: i64) -> String {
     match Timestamp::from_second(seconds) {
         Ok(at) => at.to_zoned_datetime(zone.clone()).strftime("%-d %b %Y, %H:%M").to_string(),
         Err(_) => "?".into(),
     }
 }
 
-fn clock(zone: &TimeZone, seconds: i64) -> String {
+pub fn clock(zone: &TimeZone, seconds: i64) -> String {
     Timestamp::from_second(seconds)
         .map(|at| at.to_zoned_datetime(zone.clone()).strftime("%H:%M").to_string())
         .unwrap_or_default()
 }
 
 /// `26 Dec 2026`
-fn day(text: &str) -> String {
+pub fn day(text: &str) -> String {
     text.parse::<Date>().map(|day| day.strftime("%-d %b %Y").to_string()).unwrap_or_else(|_| text.into())
 }
 
@@ -482,7 +497,9 @@ pub fn looks(app: &App, who: &Staff, patient: i64, looks: &[Noted], lists: bool,
                             tr.urgent[look.what == Look::Emergency.key() || look.why == "emergency"] role="row" {
                                 td role="cell" { (when(&app.zone, look.at)) }
                                 td role="cell" { (look.name) div.soft { (look.roles) } }
-                                td role="cell" { (what(&look.what)) @if let Some(detail) = &look.detail { div { "“" (detail) "”" } } }
+                                td role="cell" { (what(&look.what)) @if let Some(detail) = &look.detail {
+                                        @if look.what == Look::Copy.key() { div.soft { "on " (detail) } } @else { div { "“" (detail) "”" } }
+                                    } }
                                 td role="cell" { (allowed_by(&look.why)) }
                             }
                         }
@@ -504,6 +521,7 @@ fn what(key: &str) -> &str {
         Some(Look::List) => "Saw them in a list",
         Some(Look::Known) => "Saw that this person is known",
         Some(Look::Emergency) => "Asked for emergency access",
+        Some(Look::Copy) => "Opened the ward’s copy without the server",
         Some(Look::EmergencyInVain) | None => key,
     }
 }
@@ -549,6 +567,91 @@ pub fn board(app: &App, who: &Staff, lines: &[Line], done: Option<&str>) -> Html
                                     @if let Some(admitted) = line.admitted { span.soft { "since " (when(&app.zone, admitted)) } }
                                 } @else { span { "free" } }
                             }
+                        }
+                    }
+                }
+            }
+            p { a href="/computers" { "💻 Staff computers of the ward" } }
+        },
+    )
+}
+
+pub fn no_key_needed(app: &App, who: &Staff) -> Html {
+    message(
+        app,
+        who,
+        "Not needed",
+        "The emergency copy is for the nurses and doctors of a ward.",
+        ("/", "Back to the start"),
+    )
+}
+
+pub fn my_key(app: &App, who: &Staff, key: Option<&(i64, String)>) -> Html {
+    inside(
+        app,
+        who,
+        "My security key",
+        html! {
+            h1 { "My security key" }
+            p { "If the server is down, your key opens a copy of your ward’s board on the ward’s computers and tablets." }
+            @if let Some((since, computer)) = key {
+                p.notice.good role="status" { "🔑 Your key is ready. Added on " (when(&app.zone, *since)) ", at " (computer) "." }
+                p.soft { "If it is lost, remove it here. Copies made after that no longer open with it." }
+            } @else {
+                p { "You have not added a key yet." }
+            }
+            ul { li { "Do this at a staff computer of your ward" } li { "Plug your key in" } li { "You need its PIN. If it has none yet, you choose one" } }
+            div.choices {
+                form method="post" action="/key" { button { @if key.is_some() { "Use another key" } @else { "Add my key" } } }
+                @if key.is_some() { form method="post" action="/key/remove" { button.quiet { "Remove my key" } } }
+            }
+            p.soft { "Forgotten your key while the server is down? Please ask a colleague to open the board." }
+        },
+    )
+}
+
+/// The next step is on the staff computer's own page. The ticket is behind the `#`, which browsers do not send.
+pub fn add_key(app: &App, who: &Staff, ticket: &str) -> Html {
+    let next = format!("http://localhost:{}/add#{ticket}", app.staff_computer_port);
+    inside(
+        app,
+        who,
+        "Add my key",
+        html! {
+            h1 { "Plug in your key" }
+            p { "Then go on. You will type its PIN and touch it, twice." }
+            div.choices { a.button href=(next) { "It is plugged in" } a.button.quiet href="/key" { "Cancel" } }
+            p.soft { "This works within five minutes, and only at a staff computer." }
+        },
+    )
+}
+
+pub fn computers(app: &App, who: &Staff, computers: &[Listed], lost: bool) -> Html {
+    let hours = |tablet| emergency_copy::lifetime(tablet) / 3600;
+    inside(
+        app,
+        who,
+        "Staff computers",
+        html! {
+            h1 { "Staff computers" }
+            p { "They keep a sealed copy of their ward’s board, in case the server is down. It deletes itself after "
+                (hours(false)) " hours on a computer, and after " (hours(true)) " on a tablet." }
+            @if lost { p.notice.good role="status" { "Reported lost. It gets no new copies, and deletes its last one when it reaches the server, or when the copy ends." } }
+            @if computers.is_empty() { p { "There are none on your wards yet." } }
+            ul.beds {
+                @for computer in computers {
+                    li.free[computer.lost_at.is_some()] {
+                        strong { @if computer.tablet { "📱 " } @else { "💻 " } (computer.name) }
+                        span { (computer.ward) }
+                        @if let Some(at) = computer.lost_at {
+                            span { "Reported lost" }
+                            span.soft { (when(&app.zone, at)) " · " (computer.lost_name.as_deref().unwrap_or_default()) }
+                        } @else {
+                            span.soft { @match computer.seen_at { Some(at) => { "Last copy " (when(&app.zone, at)) } None => { "No copy yet" } } }
+                            details { summary { "It is lost" } form method="post" action={ "/computers/" (computer.id) "/lost" } {
+                                p { "This cannot be taken back. If it is found, an administrator sets it up again." }
+                                button { "Yes, report it lost" }
+                            } }
                         }
                     }
                 }
