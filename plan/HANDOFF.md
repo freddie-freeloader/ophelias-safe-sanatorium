@@ -6,7 +6,7 @@ For the agent that takes over on Ophelia's Mac. Written on 26 December 2026.
 
 - **Phase 0 is built** (26 December 2026), after Ophelia's yes: an empty app with login, three roles and both editions. See the `README.md` one folder up.
 - **Phase 1 is not approved yet.** Ask before you build it.
-- **Backups are still open.** `devenv shell -- backup <folder>` works, but Ophelia has not chosen a place, and nothing runs it regularly. This Mac had no Time Machine disk set up either.
+- **No regular backup, by Ophelia's decision** (26 December 2026): "local is fine for now". Do not set one up or keep asking. `devenv shell -- backup <folder>` makes a copy by hand.
 - This folder was moved here from the Mental log checkout. The code around it is a local git repository without a remote. Keep it that way until Ophelia says otherwise.
 - It runs kernoid 0.10.0, because that release was already built on this Mac. The notes below were checked against 0.10.1.
 
@@ -30,7 +30,6 @@ For the agent that takes over on Ophelia's Mac. Written on 26 December 2026.
 1. The details of phase C are Gordon's: which tablets, the limits of the emergency copy (shorter on tablets), and updates by hand until phase 5. How staff log in while the server is down is not solved yet.
 2. The architecture is a proposal too: a separate program beside an unchanged kernoid, with its own database and login through `kernoid-auth`. Patients are not kernoid accounts.
 3. Whether Mental log stays fully separate from the Sanatorium. The plan assumes yes.
-4. Where the backup of the local repository goes.
 
 ## Files
 
@@ -67,4 +66,4 @@ Read from its docs, design papers (`kpr/`) and a search of the code. Nothing was
 
 ## Good first step
 
-Ask where the backup should go. Once there is a yes, go on with phase 1 in `ROADMAP.md`.
+Once there is a yes, go on with phase 1 in `ROADMAP.md`.

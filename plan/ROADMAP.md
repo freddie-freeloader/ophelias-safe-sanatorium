@@ -82,10 +82,10 @@ Each phase ends with something you can click through. No dates yet.
 
 ### Phase 0: Seedbed 🌱
 
-🌱 Built on 26 December 2026. Still open: where the regular backup goes. The script for it is there, `backup`.
+🌱 Built on 26 December 2026.
 
 - New local git repository on Ophelia’s Mac, so our kernoid fork stays easy to update. Nothing goes online.
-- A regular backup of it to a second place, such as an external disk.
+- No regular backup for now, as Ophelia decided. A copy can be made by hand.
 - kernoid and the Sanatorium start together on one machine. Parts can be switched on and off, so both editions share one program.
 - Login works, with the three roles: nurse, doctor, front desk.
 - A test that blocks the internet and checks that everything still works.
@@ -207,5 +207,5 @@ This is a programmer’s reading, not legal advice.
 - **One server can break.** kernoid’s docs describe backup and restore, but we have to design and test what happens when the machine dies.
 - **Updates arrive late on an air-gapped machine.** Security fixes need a fixed routine and a person responsible.
 - **An emergency copy can be lost or stolen with its computer or tablet.** So it stays small and encrypted, and deletes itself.
-- **One Mac holds all the code.** Without an online copy, a broken Mac could take everything with it. So the backup starts in phase 0.
+- **One Mac holds all the code.** Without a copy elsewhere, a broken Mac could take everything with it. Ophelia accepts that for now.
 - **Scope grows fast.** Hospitals need everything, so each phase must be usable before the next one starts.

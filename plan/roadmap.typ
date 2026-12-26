@@ -199,10 +199,10 @@ The practice edition is the hospital edition with fewer rooms in the house. Fixe
 = The phases, one by one 🌼
 
 #phase(0, sage, [Seedbed 🌱], [
-  🌱 Built on 26 December 2026. Still open: where the regular backup goes. The script for it is there, `backup`.
+  🌱 Built on 26 December 2026.
 
   - New local git repository on Ophelia's Mac, so our kernoid fork stays easy to update. Nothing goes online.
-  - A regular backup of it to a second place, such as an external disk.
+  - No regular backup for now, as Ophelia decided. A copy can be made by hand.
   - kernoid and the Sanatorium start together on one machine.
   - Parts can be switched on and off, so both editions share one program.
   - Login works, with three roles: nurse, doctor, front desk.
@@ -381,7 +381,7 @@ The practice edition is the hospital edition with fewer rooms in the house. Fixe
 - *One server can break.* We have to design and test what happens when the machine dies.
 - *Updates arrive late on an air-gapped machine.* Security fixes need a routine and a person responsible.
 - *An emergency copy can be lost or stolen with its computer or tablet.* So it stays small and encrypted, and deletes itself.
-- *One Mac holds all the code.* A broken Mac could take everything with it, so the backup starts in phase 0.
+- *One Mac holds all the code.* A broken Mac could take everything with it. Ophelia accepts that for now.
 - *Scope grows fast.* Each phase must be usable before the next one starts.
 
 #v(1fr)

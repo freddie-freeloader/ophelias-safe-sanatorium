@@ -4,7 +4,7 @@ A calm hospital platform that also works with the network cable out.
 
 - 🌱 **Now:** phase 0, the seedbed. An empty app you can log in to.
 - 🧸 **Invented patients only.** Real ones wait for the safety gate (phase 6).
-- 🏡 **Only on this Mac.** No copy online, so please [back it up](#back-it-up-).
+- 🏡 **Only on this Mac.** No copy online, and no regular backup for now.
 - 🗺️ **The plan:** [plan/ROADMAP.md](plan/ROADMAP.md), or as a [cute PDF](plan/roadmap.pdf)
 
 ## Start it 🌷
@@ -29,13 +29,13 @@ devenv shell -- check
 - 🔎 Formatting, warnings and the quick tests
 - 🔌 `dev/check-offline.sh`: a fresh Sanatorium with the internet blocked, used by a real browser. It first proves that the block works. macOS only so far
 
-## Back it up 💾
+## A copy, if you want one 💾
 
 ```sh
 devenv shell -- backup /Volumes/<disk>/<folder>
 ```
 
-- One file with the whole history. Nothing does this by itself yet
+- One file with the whole history. Nothing does this by itself: Ophelia chose local only for now
 
 ## How it fits together 🧩
 
