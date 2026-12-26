@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Trial: logging in without the server</title>
+<style>body { font: 1.1rem/1.6 system-ui; max-width: 36rem; margin: 3rem auto; } button, input { font: inherit; padding: .6rem 1rem; }</style>
+<main id="main">
+  <h1>The server is down</h1>
+  <p><button id="key">Open the ward board with my security key</button></p>
+</main>
+<script>
+// Always the same: the security key mixes it with a secret of its own that never leaves it.
+const salt = new TextEncoder().encode('sanatorium/emergency-copy/v1');
+const text = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+const bytes = (text) => Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
+const post = (path, body) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+async function secretOf(credentials, userVerification = 'required') {
+  const credential = await navigator.credentials.get({ publicKey: {
+    challenge: crypto.getRandomValues(new Uint8Array(32)), rpId: 'localhost', userVerification,
+    allowCredentials: credentials.map((id) => ({ type: 'public-key', id: bytes(id) })),
+    extensions: { prf: { eval: { first: salt } } },
+  } });
+  const secret = credential.getClientExtensionResults().prf?.results?.first;
+  if (!secret) throw new Error('This security key cannot open copies.');
+  return { credential: text(credential.rawId), secret: text(secret) };
+}
+
+async function register(name, ward) {
+  const made = await navigator.credentials.create({ publicKey: {
+    challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { id: 'localhost', name: 'Trial' },
+    user: { id: crypto.getRandomValues(new Uint8Array(16)), name, displayName: name },
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }], attestation: 'none',
+    authenticatorSelection: { residentKey: 'discouraged', userVerification: 'required' },
+    extensions: { prf: {} },
+  } });
+  if (!made.getClientExtensionResults().prf?.enabled) throw new Error('This security key cannot open copies.');
+  return (await post('/register', { name, ward, ...await secretOf([text(made.rawId)]) })).status;
+}
+
+async function open(unlock) {
+  const answer = await post('/open', unlock);
+  document.getElementById('main').innerHTML = await answer.text();
+  return answer.status;
+}
+
+document.getElementById('key').onclick = async () => {
+  const { credentials } = await (await fetch('/ways')).json();
+  await open(await secretOf(credentials));
+};
+</script>
+</html>

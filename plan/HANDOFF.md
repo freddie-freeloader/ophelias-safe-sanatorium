@@ -6,7 +6,9 @@ For the agent that takes over on Ophelia's Mac. Written on 26 December 2026.
 
 - **Phase 0 is built** (26 December 2026), after Ophelia's yes: an empty app with login, three roles and both editions. See the `README.md` one folder up.
 - **Phase 1 is built** (26 December 2026), after Ophelia's yes: patients, beds, the ward board, own-ward rules, emergency access and the read log.
-- **Phase C and phase 2 are not approved yet.** Ask before you build them.
+- **Phase C is approved and has begun** (26 December 2026) with the trial of logging in while the server is down: [`trials/offline-login`](../trials/offline-login/README.md). Next is Ophelia's choice between security keys, four words, or both.
+- For the NixOS image, this Mac cannot build Linux programs yet (no Linux builder), and has about 6.6 GB free.
+- **Phase 2 is not approved yet.** Ask before you build it.
 - Gordon's choices in phase 1, not Ophelia's: rules in our own SQL (`src/access.rs`) instead of `kernoid-access`; emergency access lasts 60 minutes and is for reading; the front desk sees every patient; after a discharge the ward no longer sees the record; in the practice edition the whole team sees everyone.
 - **No regular backup, by Ophelia's decision** (26 December 2026): "local is fine for now". Do not set one up or keep asking. `devenv shell -- backup <folder>` makes a copy by hand.
 - This folder was moved here from the Mental log checkout. The code around it is a local git repository without a remote. Keep it that way until Ophelia says otherwise.
@@ -29,7 +31,7 @@ For the agent that takes over on Ophelia's Mac. Written on 26 December 2026.
 
 ## Still open (suggestions, not decisions)
 
-1. The details of phase C are Gordon's: which tablets, the limits of the emergency copy (shorter on tablets), and updates by hand until phase 5. How staff log in while the server is down is not solved yet.
+1. The details of phase C are Gordon's: which tablets, the limits of the emergency copy (shorter on tablets), and updates by hand until phase 5. How staff log in while the server is down was tried; security keys with a PIN are Gordon's suggestion, not decided.
 2. The architecture is a proposal too: a separate program beside an unchanged kernoid, with its own database and login through `kernoid-auth`. Patients are not kernoid accounts.
 3. Whether Mental log stays fully separate from the Sanatorium. The plan assumes yes.
 
@@ -43,7 +45,7 @@ For the agent that takes over on Ophelia's Mac. Written on 26 December 2026.
 | `devenv.nix`, `devenv.yaml`, `devenv.lock` | The build setup of the PDF. The app has its own, one folder up |
 | `README.md` | How to build the PDF |
 
-- The plan also lives in a [Claude Doc](https://claude.ai/artifact/Yb8e84udpFZ5DrTSAzvQSG). It is behind: it does not have the settled decisions, phase C, or the state of phases 0 and 1 yet.
+- The plan also lives in a [Claude Doc](https://claude.ai/artifact/Yb8e84udpFZ5DrTSAzvQSG). It is behind: it does not have the settled decisions, phase C, or the state of phases 0, 1 and C yet.
 - When the plan changes, change `ROADMAP.md` and `roadmap.typ` together. Say that the Doc is behind if you cannot edit it.
 - The PDF builds on Linux with devenv 2.4.0, and on Ophelia's Mac too.
 
@@ -68,4 +70,4 @@ Read from its docs, design papers (`kpr/`) and a search of the code. Nothing was
 
 ## Good first step
 
-Once there is a yes, go on with phase C in `ROADMAP.md`.
+Go on with phase C in `ROADMAP.md`, once Ophelia has chosen how staff log in without the server.

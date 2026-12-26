@@ -74,6 +74,7 @@ devenv shell -- backup /Volumes/<disk>/<folder>
 | `src/pages.rs`, `static/` | The pages, their look, the fonts |
 | `dev/stack.sh`, `dev/setup*.sh` | Start everything together, and the first setup |
 | `e2e/`, `tests/` | Browser tests, page tests |
+| `trials/` | Small experiments, not part of the program |
 
 To switch single parts, add a table to the configuration (`Config` in `src/config.rs`):
 

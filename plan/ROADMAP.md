@@ -114,7 +114,7 @@ Each phase ends with something you can click through. No dates yet.
 - **Emergency copy:** if the server is down, the ward board can still be read. It shows how old it is, and nothing can be changed.
 - The copy is small and encrypted, holds only the own ward, and deletes itself after a set time. Every look is noted and joins the read log once the server is back.
 - Tablets carry the copy too. They get lost more easily, so there it deletes itself sooner, and a tablet reported lost gets no new copies.
-- A small trial settles how staff log in while the server is down, because kernoid’s login lives on the server.
+- A small trial settles how staff log in while the server is down, because kernoid’s login lives on the server. Tried on 26 December 2026: a personal security key with a PIN works, a short PIN alone is guessed too fast, and four random words work as a spare. Ophelia has not chosen yet. See `trials/offline-login`.
 - Printing works. Until phase 5, updates are put on by hand.
 - ✅ **Done when:** the server is switched off and a nurse can still read the ward board. A tester cannot get out of the Sanatorium, and cannot read the copy without logging in.
 
