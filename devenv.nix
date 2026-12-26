@@ -14,6 +14,7 @@ in
     pkgs.jq
     pkgs.curl
     pkgs.openssl
+    pkgs.gitMinimal
     # the browser tests
     pkgs.playwright-test
   ];
