@@ -1,0 +1,70 @@
+# Handoff: Ophelia's Safe Sanatorium 🏥🌸
+
+For the agent that takes over on Ophelia's Mac. Written on 26 December 2026.
+
+## Where things stand
+
+- **Phase 0 is built** (26 December 2026), after Ophelia's yes: an empty app with login, three roles and both editions. See the `README.md` one folder up.
+- **Phase 1 is not approved yet.** Ask before you build it.
+- **Backups are still open.** `devenv shell -- backup <folder>` works, but Ophelia has not chosen a place, and nothing runs it regularly. This Mac had no Time Machine disk set up either.
+- This folder was moved here from the Mental log checkout. The code around it is a local git repository without a remote. Keep it that way until Ophelia says otherwise.
+- It runs kernoid 0.10.0, because that release was already built on this Mac. The notes below were checked against 0.10.1.
+
+## What Ophelia asked for
+
+- A safe "OS" for hospitals, with kernoid as the backend: patients, documents, operations, rooms and other resources.
+- It can run offline and air-gapped.
+- A smaller edition for doctor practices.
+- The plan saved, plus a dark, kawaii PDF built with devenv, nix unstable and Typst.
+- Replies that are AuDHD-friendly: kawaii, bullet points instead of long sentences, emojis for readability. The assistant is "Gordon the programmer".
+
+## Decided by Ophelia (26 December 2026)
+
+1. "OS" means a locked-down NixOS server plus locked-down staff computers and tablets.
+2. The code lives only on this Mac for now, in a local git repository. No GitHub repository.
+3. The first setting is a demo with invented patients, with German and EU rules in mind.
+4. Phase C comes right after phase 1, includes tablets, and keeps the ward board readable if the server is down. The emergency copy is on tablets too. So some patient data does stay on staff computers and tablets, encrypted.
+
+## Still open (suggestions, not decisions)
+
+1. The details of phase C are Gordon's: which tablets, the limits of the emergency copy (shorter on tablets), and updates by hand until phase 5. How staff log in while the server is down is not solved yet.
+2. The architecture is a proposal too: a separate program beside an unchanged kernoid, with its own database and login through `kernoid-auth`. Patients are not kernoid accounts.
+3. Whether Mental log stays fully separate from the Sanatorium. The plan assumes yes.
+4. Where the backup of the local repository goes.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `ROADMAP.md` | The plan as text. Read this first |
+| `roadmap.typ` | Source of the PDF |
+| `roadmap.pdf` | The PDF, 15 pages, A5 |
+| `devenv.nix`, `devenv.yaml`, `devenv.lock` | The build setup of the PDF. The app has its own, one folder up |
+| `README.md` | How to build the PDF |
+
+- The plan also lives in a [Claude Doc](https://claude.ai/artifact/Yb8e84udpFZ5DrTSAzvQSG). It is behind: it does not have the settled decisions, phase C or phase 0's state yet.
+- When the plan changes, change `ROADMAP.md` and `roadmap.typ` together. Say that the Doc is behind if you cannot edit it.
+- The PDF builds on Linux with devenv 2.4.0, and on Ophelia's Mac too.
+
+## What was checked in kernoid 0.10.1
+
+Read from its docs, design papers (`kpr/`) and a search of the code. Nothing was run.
+
+- No hospital features, and no FHIR, HL7 or DICOM.
+- The audit log covers administration and logins, not who opened a file (`docs/administration.md`, "Audit log").
+- Rooms and devices that can be booked are only on its later list (`docs/roadmap.md`).
+- Files keep the newest 10 old versions unless configured (`files.versions_kept`).
+- `kernoid-access` has rights that expire (`kpr/0016-access.md`). This suits emergency access.
+- Over kernoid's privacy API a subject is an account. A program with other subjects, such as patients, uses the privacy crate itself (`kpr/0020-privacy.md`).
+- It has a NixOS module (`docs/nixos.md`) but no air-gap guide.
+- It is a pre-release, and its external security audit is still planned (`SECURITY.md`).
+
+## Please keep to this
+
+- Use invented patients only. No real patient data before the safety gate (phase 6).
+- The GitHub repositories `freddie-freeloader/kernoid` and `freddie-freeloader/ophelias-lavender` are public. Do not commit or push the plan there without a yes from Ophelia.
+- The legal notes are a programmer's reading, not legal advice.
+
+## Good first step
+
+Ask where the backup should go. Once there is a yes, go on with phase 1 in `ROADMAP.md`.

@@ -1,0 +1,4 @@
+# nixpkgs unstable, from the official channel. devenv.lock pins the exact version.
+inputs:
+  nixpkgs:
+    url: https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.xz
