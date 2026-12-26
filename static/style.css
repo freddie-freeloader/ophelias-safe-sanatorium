@@ -1,0 +1,50 @@
+@font-face { font-family: Fraunces; font-weight: 500; font-display: swap; src: url(/static/fraunces-500-latin-ext.woff2) format("woff2"); }
+@font-face { font-family: Fraunces; font-weight: 500; font-display: swap; src: url(/static/fraunces-500-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Outfit; font-weight: 400; font-display: swap; src: url(/static/outfit-400-latin-ext.woff2) format("woff2"); }
+@font-face { font-family: Outfit; font-weight: 400; font-display: swap; src: url(/static/outfit-400-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Outfit; font-weight: 600; font-display: swap; src: url(/static/outfit-600-latin-ext.woff2) format("woff2"); }
+@font-face { font-family: Outfit; font-weight: 600; font-display: swap; src: url(/static/outfit-600-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* The colours of plan/roadmap.typ. */
+:root {
+  color-scheme: dark light;
+  --paper: #141c18; --sheet: #1c2621; --ink: #f6f1e6; --soft: #c9d4cb; --line: #6d8176;
+  --accent: #a9cdb8; --on-accent: #141c18; --blush: #f0c2b4; --link: #a8cbe6;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --paper: #faf6ee; --sheet: #ffffff; --ink: #26302b; --soft: #4d5b53; --line: #7c8d83;
+    --accent: #2f6149; --on-accent: #ffffff; --blush: #8f3f2b; --link: #245a80;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.6 Outfit, system-ui, sans-serif; }
+h1 { font: 500 1.9rem/1.25 Fraunces, Georgia, serif; margin: 0 0 .5rem; }
+a { color: var(--link); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--blush); outline-offset: 3px; border-radius: 6px; }
+.soft { color: var(--soft); }
+
+header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; padding: .75rem 1.25rem; background: var(--sheet); border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent); }
+.house { font: 500 1.2rem Fraunces, Georgia, serif; color: var(--ink); text-decoration: none; margin-right: auto; padding: .5rem 0; }
+.who { margin: 0; }
+.role { display: inline-block; margin-left: .35rem; padding: .1rem .65rem; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: .875rem; }
+/* On a phone: the house and the way out on one line, the person below. */
+@media (max-width: 34rem) { .who { order: 1; width: 100%; } }
+
+main { max-width: 60rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+.tiles { list-style: none; margin: 1.75rem 0 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); }
+.tiles a { display: grid; gap: .15rem; height: 100%; padding: 1.1rem 1.25rem; border-radius: 18px; background: var(--sheet); border: 1px solid color-mix(in srgb, var(--line) 55%, transparent); color: var(--ink); text-decoration: none; font-weight: 600; }
+.tiles a:hover { border-color: var(--accent); }
+.tiles small { color: var(--soft); font-weight: 400; font-size: .9rem; }
+.icon { font-size: 1.7rem; line-height: 1.3; }
+
+.alone { min-height: 100dvh; display: grid; place-items: center; padding: 1.25rem; }
+.card { width: min(100%, 26rem); padding: 2rem 1.75rem; text-align: center; background: var(--sheet); border-radius: 24px; border: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+.card .icon { font-size: 3rem; margin: 0; }
+
+.button, button { display: inline-block; min-height: 2.75rem; padding: .55rem 1.4rem; border: 0; border-radius: 99px; background: var(--accent); color: var(--on-accent); font: 600 1.0625rem/1.5 Outfit, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+header button { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+button:disabled { opacity: .6; cursor: default; }
+.notice { margin: 1rem; padding: .7rem 1rem; border-radius: 14px; border: 1px solid var(--blush); color: var(--blush); text-align: center; }
+.card .notice { margin: 1rem 0; }

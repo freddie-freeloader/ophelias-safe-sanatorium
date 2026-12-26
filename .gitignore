@@ -1,0 +1,6 @@
+.devenv*
+devenv.local.*
+.direnv/
+target/
+test-results/
+.DS_Store

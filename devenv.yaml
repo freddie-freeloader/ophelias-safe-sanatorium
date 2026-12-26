@@ -1,0 +1,6 @@
+inputs:
+  nixpkgs:
+    url: github:cachix/devenv-nixpkgs/rolling
+  # The release kernoid-auth in Cargo.toml belongs to. Move both together, on purpose.
+  kernoid:
+    url: github:kernoid/kernoid?ref=v0.10.0

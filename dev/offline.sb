@@ -1,0 +1,8 @@
+; macOS sandbox: this Mac talks to itself, and to nothing else. Used by check-offline.sh.
+(version 1)
+(allow default)
+(deny network*)
+(allow network-bind network-inbound (local ip "localhost:*"))
+(allow network-outbound (remote ip "localhost:*"))
+(allow network* (local unix-socket))
+(allow network* (remote unix-socket))
