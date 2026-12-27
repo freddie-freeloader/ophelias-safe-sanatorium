@@ -116,6 +116,7 @@ Each phase ends with something you can click through. No dates yet.
 - **Emergency copy:** if the server is down, the ward board can still be read. It shows how old it is, and nothing can be changed.
 - The copy is small and encrypted, holds only the own ward, and deletes itself after a set time. Every look is noted and joins the read log once the server is back.
 - Tablets carry the copy too. They get lost more easily, so there it deletes itself sooner, and a tablet reported lost gets no new copies.
+- Whoever's account is switched off in kernoid loses their security key within half a minute.
 - A small trial settles how staff log in while the server is down, because kernoid’s login lives on the server. Tried on 26 December 2026: a personal security key with a PIN works, a short PIN alone is guessed too fast, and four random words work as a spare. See `trials/offline-login`.
 - Ophelia chose security keys only: one with a PIN for every nurse and doctor. Whoever forgets theirs asks a colleague.
 - The copy lasts 8 hours on a computer and 2 on a tablet.

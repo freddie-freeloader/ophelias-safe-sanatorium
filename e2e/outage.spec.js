@@ -1,8 +1,8 @@
 // Phase C: the server is switched off, and the ward can still read who lies where. The security keys are Chromium's
 // virtual ones. After login.spec.js, by name; it needs nobody that one switched off.
-const { spawn } = require('node:child_process');
+const { execFileSync, spawn } = require('node:child_process');
 const { existsSync, openSync, readFileSync } = require('node:fs');
-const { test, expect, logIn, state } = require('./house');
+const { test, expect, logIn, staff, state } = require('./house');
 
 const COMPUTER = `http://localhost:${process.env.STAFF_COMPUTER_PORT}`;
 const SERVER = `http://sanatorium.localhost:${process.env.SANATORIUM_PORT}`;
@@ -64,6 +64,17 @@ test('the server goes down, the ward board stays readable, and the look joins th
   const record = await admit(nell, 'Billie', 'Moonflower, Bed 1');
   await admit(nico, 'Stella', 'Starlight, Bed 1');
 
+  // Dahlia leaves. Nobody is logged in as Dahlia then, so kernoid has nobody to tell.
+  const dahlia = await withKey(browser);
+  await logIn(dahlia, 'dahlia');
+  await addKey(dahlia);
+  const readers = () => JSON.parse(readFileSync(kept('copy.json'), 'utf8')).to.length;
+  await expect.poll(readers).toBe(2);
+  await dahlia.getByRole('button', { name: 'Log out' }).click();
+  await expect(dahlia.getByRole('link', { name: 'Log in' })).toBeVisible();
+  execFileSync('kernoid', ['--config', `${state}/kernoid.toml`, 'account', 'deactivate', staff.doctor]);
+  await expect.poll(readers, { timeout: 10_000 }).toBe(1);
+
   // By way of the staff computer, the pages know where the emergency copy is.
   await nell.clock.install();
   await nell.goto(COMPUTER);
@@ -118,6 +129,12 @@ test('the server goes down, the ward board stays readable, and the look joins th
   await nico.getByRole('button', { name: 'Open with my key' }).click();
   await expect(nico.getByRole('alert')).toContainText('did not open');
   await expect(nico.getByText('Billie')).toHaveCount(0);
+
+  // Nor does Dahlia's open it any more.
+  await dahlia.goto(COMPUTER);
+  await dahlia.getByRole('button', { name: 'Open with my key' }).click();
+  await expect(dahlia.getByRole('alert')).toContainText('did not open');
+  await expect(dahlia.getByText('Billie')).toHaveCount(0);
 
   // What is on the disk names nobody.
   expect(readFileSync(kept('notes'), 'utf8').trim().split('\n')).toHaveLength(2);

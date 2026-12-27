@@ -5,6 +5,7 @@ pub mod computers;
 pub mod config;
 pub mod emergency_copy;
 pub mod house;
+pub mod leavers;
 pub mod pages;
 pub mod parts;
 pub mod patients;

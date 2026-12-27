@@ -1,7 +1,7 @@
 use std::{error::Error, path::Path, sync::Arc, time::Duration};
 
 use kernoid_auth::sessions::{self, DbSessions, kernoid_db::Db};
-use sanatorium::{MIGRATOR, computers, config::Config, house::House, web};
+use sanatorium::{MIGRATOR, computers, config::Config, house::House, leavers::Leavers, parts::Part, web};
 use sqlx::PgPool;
 use tokio::signal::unix::{SignalKind, signal};
 use tracing_subscriber::EnvFilter;
@@ -58,6 +58,10 @@ async fn serve(config: Config) -> Result<(), Box<dyn Error>> {
     let db = PgPool::connect(&config.database_url).await?;
     let sessions = Arc::new(DbSessions::new(Db::from(db.clone())));
     tokio::spawn(forget_ended_sessions(sessions.clone()));
+    if parts.contains(&Part::Wards) {
+        let directory = config.directory.ok_or("a house with wards needs [directory]: see dev/setup-directory.sh")?;
+        tokio::spawn(Leavers::new(&config.login, directory, db.clone()).watch());
+    }
 
     let app = web::app(config.login, sessions, config.edition, parts, zone, config.staff_computer_port, db)?;
     let listener = tokio::net::TcpListener::bind(config.listen).await?;

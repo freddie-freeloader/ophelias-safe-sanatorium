@@ -9,6 +9,7 @@ case $blocked in
     *) echo "The internet is not blocked, so this check would prove nothing: $blocked" >&2; exit 1 ;;
 esac
 
+export SANATORIUM_DIRECTORY_EVERY=1
 dev/stack.sh >"$SANATORIUM_STATE/stack.log" 2>&1 &
 stack=$!
 STAFF_COMPUTER_EVERY=1 dev/staff-computer.sh >"$SANATORIUM_STATE/staff-computer.log" 2>&1 &

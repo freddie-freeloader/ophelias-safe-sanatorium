@@ -10,7 +10,10 @@ use std::{
 use kernoid_auth::relying::Settings;
 use serde::Deserialize;
 
-use crate::parts::{Edition, Part};
+use crate::{
+    leavers::Directory,
+    parts::{Edition, Part},
+};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -29,6 +32,10 @@ pub struct Config {
     parts: BTreeMap<Part, bool>,
     /// What kernoid gave the application.
     pub login: Settings,
+    /// The service account that asks kernoid whose account is switched off. A house with wards needs it, because of the
+    /// security keys.
+    #[serde(default)]
+    pub directory: Option<Directory>,
 }
 
 fn default_staff_computer_port() -> u16 {

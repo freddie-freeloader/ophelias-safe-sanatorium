@@ -121,6 +121,8 @@ if [ ! -f "$state/setup.done" ]; then
 fi
 # Phase 1: a second ward needs a second nurse.
 [ -f "$state/house.toml" ] || "$here/setup-wards.sh"
+# Phase C: whoever is switched off in kernoid loses their security key.
+[ -f "$state/directory.toml" ] || "$here/setup-directory.sh"
 
 "$program" migrate
 "$program" house "$state/house.toml"
@@ -138,6 +140,9 @@ edition = "$edition"
 staff_computer_port = $staff_computer_port
 
 $(cat "$state/login.toml")
+
+$(cat "$state/directory.toml")
+every_seconds = ${SANATORIUM_DIRECTORY_EVERY:-30}
 TOML
 env -u SANATORIUM_OWNER_URL "$program" serve "$state/sanatorium.toml" &
 servers+=($!)
