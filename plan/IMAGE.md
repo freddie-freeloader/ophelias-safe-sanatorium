@@ -1,19 +1,19 @@
 # Plan: the image for staff computers 💻🌸
 
-27 December 2026, for phase C. **Step 1 is done**, nothing is installed or built yet. Each step that installs or downloads something needs Ophelia's yes first.
+27 December 2026, for phase C. **Steps 1 and 2 are done**, the image itself is not built yet. Each step that installs or downloads something needs Ophelia's yes first.
 
 ## In short 🌷
 
 - 🏗️ **Build it on this Mac**, in a small Linux helper that Apple's own virtualisation runs
 - 🧪 **Try it on this Mac too**, in a window, before any real computer is needed
-- 💾 **There is room now:** about 30 GB are free, and it needs roughly 10 to 12 GB
+- 💾 **There is room now:** about 25 GB are free, and it needs roughly 10 to 12 GB
 - 🖥️ **Real computers come last.** Which ones is Ophelia's choice, and can wait until step 4
 
 ## Where it can be built 🏗️
 
 | Way | Good | Not so good |
 | --- | --- | --- |
-| ⭐ **Linux helper from nixpkgs** (`darwin.linux-builder-vz`) | Small. Starts when needed and stops after 10 quiet minutes. Builds for this Mac's kind of processor and, through Rosetta, for ordinary PCs. Can run the automatic tests | Needs the Mac's password once, for three small settings |
+| ⭐ **Linux helper from nixpkgs** (`darwin.linux-builder-vz`) | Small. Starts when needed and stops after 10 quiet minutes. Builds for this Mac's kind of processor and, through Rosetta, for ordinary PCs. Can run the automatic tests | Its results stay inside it until we copy them out |
 | NixOS in UTM, which is already installed | No change to the Mac's Nix | A whole second system to look after, and more disk space |
 | A spare PC with Linux | The real thing, and fast for PCs | Needs that PC, and the code has to go there |
 | A build service online | Nothing on the Mac | ❌ Out: the code stays on this Mac |
@@ -21,7 +21,7 @@
 Found on this Mac:
 
 - Apple M4, macOS 27.3, 24 GB memory, Rosetta is there. That is enough for the helper **and** for tests inside it (they need an M3 or newer)
-- Nix is Lix 2.95.2. nix-darwin is there too, but **does not manage Nix** (`/etc/nix/nix.conf` belongs to Lix's installer). So its ready-made `nix.linux-builder` would refuse. We set the helper up by hand instead
+- Nix is Lix 2.95.2. nix-darwin is there too, but **does not manage Nix** (`/etc/nix/nix.conf` belongs to Lix's installer). So its ready-made `nix.linux-builder` would refuse. We hand the helper its work directly instead
 - Apple is ending Rosetta for Mac apps, but has said that it goes on for Linux helpers like this one. If not: a PC builds the image for PCs
 
 ## What it needs 💾
@@ -63,12 +63,26 @@ Calculated on 27 December 2026 with a draft (`trials/staff-computer-image/draft.
 | Step | What | ✅ Done when | Needs a yes for |
 | --- | --- | --- | --- |
 | 1 🧹 Room ✅ | Clear out what nothing uses in the Nix store | Done: about 30 GB are free | Given |
-| 2 🏗️ Helper | Set up the Linux helper | It builds a tiny Linux program for both kinds of processor | 0.3 GB download, and the Mac's password (Ophelia types it) |
+| 2 🏗️ Helper ✅ | Set up the Linux helper | Done: it built and ran a tiny program for both kinds of processor | Given: 0.3 GB download. The Mac's password was not needed |
 | 3 🧪 First image | For this Mac's processor, with our program in it, tried in a window and by automatic tests | Server off, and the ward board can still be read. The list below fails to get out | About 1.8 GB download |
 | 4 🖥️ Real computer | The same image for ordinary PCs, on one real machine with a real key | Ophelia opens the copy on it | A computer to try, whose disk is wiped |
 | 5 🌙 The rest of phase C | Quiet lock, quick change of person, touch, printing | As in `ROADMAP.md` | Its own yes |
 
-Settings of step 2, all removable again: `builders` in `/etc/nix/nix.custom.conf`, a key for the helper in `/etc/nix/`, and one file in `/etc/ssh/ssh_config.d/`.
+## The Linux helper 🐧
+
+| Do | Command (in the project's folder) |
+| --- | --- |
+| Start it, and leave it open | `dev/linux-helper/start.sh` |
+| Build something in it | `dev/linux-helper/build.sh <what nix build takes>` |
+| Stop it | Ctrl+C |
+| Remove it | Stop it, delete `.devenv/state/linux-helper`, then `nix-store --gc` |
+
+- 🔓 It needs no password and changes none of the Mac's Nix settings: the first plan had three. We ask it directly instead of teaching Nix about it
+- 😴 It wakes up in about 12 seconds when asked, and falls asleep after 10 quiet minutes (both tried)
+- 🎯 Its limits: 18 GB of disk, which it takes only as it fills, and 3 GB of memory. More memory may be needed for the automatic tests
+- 🔒 It answers only on this Mac itself (`127.0.0.1:31022`) and cannot see the Mac's folders. Builds in it are walled off (`sandbox = true`)
+- 🍎 While it is awake, macOS writes two small files of its own network sharing: `/etc/bootpd.plist` and `/etc/com.apple.mis.rtadvd.conf`. The first one stays afterwards, nearly empty
+- 🧪 It offers what automatic tests need (`kvm`), for this Mac's kind of processor. No such test has run yet
 
 ## Trying to get out 🦹
 
@@ -87,7 +101,7 @@ Automatic tests on every build, then by hand on the real machine:
 - The draft was calculated, **not built or started**
 - Whether a real security key reaches a window in UTM. If not, that part waits for step 4, and the tests use an invented key as before
 - Which computers and tablets. Good to have: an ordinary PC (Intel or AMD), a TPM 2.0 chip, 8 GB memory, and Secure Boot with our own keys
-- How long a build takes. We measure it in step 2
+- How long a build takes. The tiny programs took under a second, which says little about the image
 
 ## Looked up 📚
 
