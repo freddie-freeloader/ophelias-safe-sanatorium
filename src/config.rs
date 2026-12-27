@@ -32,10 +32,8 @@ pub struct Config {
     parts: BTreeMap<Part, bool>,
     /// What kernoid gave the application.
     pub login: Settings,
-    /// The service account that asks kernoid who is still there, and still a nurse or doctor. A house with wards needs it,
-    /// because of the security keys.
-    #[serde(default)]
-    pub directory: Option<Directory>,
+    /// The service account that asks kernoid who is still there, and with which roles.
+    pub directory: Directory,
 }
 
 fn default_staff_computer_port() -> u16 {

@@ -121,7 +121,7 @@ if [ ! -f "$state/setup.done" ]; then
 fi
 # Phase 1: a second ward needs a second nurse.
 [ -f "$state/house.toml" ] || "$here/setup-wards.sh"
-# Phase C: whoever is switched off in kernoid, or loses their role, loses their security key.
+# Phase C: whoever is switched off in kernoid, or loses their role, loses their security key and login.
 grep -qs '^project' "$state/directory.toml" || "$here/setup-directory.sh"
 
 "$program" migrate

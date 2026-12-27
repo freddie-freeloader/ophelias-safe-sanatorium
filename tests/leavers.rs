@@ -13,6 +13,8 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
+use jiff::{SignedDuration, Timestamp};
+use kernoid_auth::sessions::{self, DbSessions, Session, Sessions};
 use sanatorium::leavers::{Directory, Leavers};
 use serde_json::json;
 use sqlx::PgPool;
@@ -102,6 +104,7 @@ async fn read(State(kernoid): State<Kernoid>, headers: HeaderMap, uri: Uri) -> R
 /// A kernoid, and keys of nell, nico and dahlia, whom it knows.
 async fn open(db: &PgPool) -> (Kernoid, Leavers) {
     sanatorium::MIGRATOR.run(db).await.unwrap();
+    sessions::migrate(&db.clone().into()).await.unwrap();
     sqlx::raw_sql(
         "INSERT INTO wards (name) VALUES ('Moonflower');
          INSERT INTO computers (name, ward, tablet, token_hash) SELECT 'Desk', id, false, '' FROM wards;
@@ -254,6 +257,7 @@ async fn every_page_of_role_holders_is_read(db: PgPool) {
 #[sqlx::test(migrations = false)]
 async fn unclear_roles_end_no_key(db: PgPool) {
     let (kernoid, mut leavers) = open(&db).await;
+    log_in(&db, "fern", &["doctor"]).await;
     for (status, body) in [
         (403, json!({})),
         (404, json!({})),
@@ -268,9 +272,56 @@ async fn unclear_roles_end_no_key(db: PgPool) {
         kernoid.answers(ROLES, status, body.clone());
         assert!(leavers.round().await.is_err(), "{status} {body}");
         assert_eq!(keys(&db).await, ["nell", "nico", "dahlia"], "{status} {body}");
+        assert_eq!(logins(&db).await, ["fern"], "{status} {body}");
     }
     // Switched off still counts.
     kernoid.knows("nico", false);
     assert!(leavers.round().await.is_err());
     assert_eq!(keys(&db).await, ["nell", "dahlia"]);
+}
+
+async fn log_in(db: &PgPool, who: &str, roles: &[&str]) {
+    let principal = serde_json::from_value(json!({"subject": who, "roles": roles})).unwrap();
+    let expires_at = Timestamp::now() + SignedDuration::from_hours(1);
+    let id = format!("{who} {}", roles.join(" "));
+    DbSessions::new(db.clone()).put(&id, Session { principal, id_token: String::new(), expires_at }).await.unwrap();
+}
+
+async fn logins(db: &PgPool) -> Vec<String> {
+    sqlx::query_scalar("SELECT subject FROM kernoid_auth_sessions ORDER BY subject").fetch_all(db).await.unwrap()
+}
+
+#[sqlx::test(migrations = false)]
+async fn a_login_ends_when_one_of_its_roles_does(db: PgPool) {
+    let (kernoid, mut leavers) = open(&db).await;
+    // Without any key, too.
+    sqlx::query("UPDATE security_keys SET until = now()").execute(&db).await.unwrap();
+    for (who, roles) in [
+        ("nell", &["nurse"][..]),
+        ("nico", &["nurse", "doctor"]),
+        ("dahlia", &["doctor"]),
+        ("fern", &["front_desk", "gardener"]),
+    ] {
+        log_in(&db, who, roles).await;
+    }
+    kernoid.group("desk", &["fern"]);
+    let nico = [("nurse", "account", "nico"), ("doctor", "account", "nico")];
+    let others = [("nurse", "account", "nell"), ("doctor", "account", "dahlia"), ("front_desk", "group", "desk")];
+    kernoid.roles(&[&nico[..], &others].concat());
+    leavers.round().await.unwrap();
+    assert_eq!(logins(&db).await, ["dahlia", "fern", "nell", "nico"], "a role that is not ours does not matter");
+
+    // One of two is enough. Another role more is not: it counts from the next login.
+    kernoid.roles(&[&nico[..1], &others, &[("doctor", "account", "nell")]].concat());
+    leavers.round().await.unwrap();
+    assert_eq!(logins(&db).await, ["dahlia", "fern", "nell"]);
+    log_in(&db, "nico", &["nurse"]).await;
+    leavers.round().await.unwrap();
+    assert_eq!(logins(&db).await, ["dahlia", "fern", "nell", "nico"]);
+
+    // Out of the group; and a doctor who is only a nurse now.
+    kernoid.group("desk", &[]);
+    kernoid.roles(&[("nurse", "account", "nico"), ("nurse", "account", "dahlia"), ("front_desk", "group", "desk")]);
+    leavers.round().await.unwrap();
+    assert_eq!(logins(&db).await, ["nico"]);
 }

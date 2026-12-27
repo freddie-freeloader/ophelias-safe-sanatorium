@@ -46,7 +46,7 @@ You need a USB security key with a PIN (FIDO2, with the "hmac-secret" extension)
 - 🙋 A forgotten key means asking a colleague: Ophelia's choice
 - 👋 Someone leaves, or is no longer a nurse or doctor? Switch off their account, or take away the role, in kernoid. Their key ends within half a minute, and the next copy no longer opens with it
 - ⚠️ If the server goes down before that next copy, the old one still opens with their key until it ends
-- ⚠️ A role that is taken away ends the key, but not a login that is already open: that lasts up to 8 hours. Switching off the account ends both
+- 🚪 An open login ends within half a minute too, once one of its roles is taken away. Whoever has another role left logs in again
 
 ## Who sees what 👀
 
@@ -91,7 +91,7 @@ devenv shell -- backup /Volumes/<disk>/<folder>
 | `migrations/` | The tables, and what the program may do with them |
 | `src/house.rs` | Reads `house.toml` |
 | `src/emergency_copy.rs` | How a ward's copy is sealed and opened |
-| `src/leavers.rs` | Asks kernoid who is switched off or no longer a nurse or doctor, and ends their key |
+| `src/leavers.rs` | Asks kernoid who is switched off or lost a role, and ends their key and login |
 | `src/computers.rs` | Security keys, staff computers, and their late looks |
 | `src/staff_computer.rs`, `src/bin/` | The program on each staff computer |
 | `src/web.rs` | Who may come in, and the addresses |

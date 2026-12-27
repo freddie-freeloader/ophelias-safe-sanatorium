@@ -12,7 +12,8 @@ For the agent that takes over on Ophelia's Mac. Written on 26 December 2026.
 - **Tried with a real security key** on 27 December 2026: Ophelia's "Clife Key" over USB, in Chrome Canary 162 on her Mac. She added it, switched the server off and opened the copy, and the look joined the log. Other keys, NixOS and tablets are untried.
 - Easily confused: kernoid's login page has a key button of its own. The key for the emergency copy is not registered there, so it answers "not registered with this website".
 - **Whoever is switched off or deleted in kernoid, or is no longer a nurse or doctor there, loses their key** (since 27 December 2026). Roles through a group count too. The Sanatorium asks every 30 seconds, as a service account that may only read the directory. Switched on again, they add their key anew. While kernoid does not answer clearly, all keys stay, and the log says so.
-- Known gap: taking away a role in kernoid does not end a login that is open already. The Sanatorium learns roles at login (kernoid-auth keeps a login up to 8 hours), so the person can go on reading until then. Switching off the account ends the login within seconds.
+- **A login ends once one of its roles is taken away**, also within half a minute (since 27 December 2026). Whoever has another role left logs in again. A new role counts from the next login. While kernoid does not answer clearly, logins stay as well; they last 8 hours at most.
+- `src/leavers.rs` reads and deletes in kernoid-auth's own table `kernoid_auth_sessions`, because the library cannot list logins. Look at it again with every new release of kernoid-auth.
 - Gordon's choices in phase C, not Ophelia's: 8 hours on a computer and 2 on a tablet, one key for each person, everyone working on a ward can report its computers lost.
 - For the NixOS image, this Mac cannot build Linux programs yet (no Linux builder), and has about 6.6 GB free.
 - **Phase 2 is not approved yet.** Ask before you build it.

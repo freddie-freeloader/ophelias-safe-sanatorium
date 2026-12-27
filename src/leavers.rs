@@ -1,12 +1,14 @@
 //! Whoever's account is switched off or deleted in kernoid, or who is no longer a nurse or doctor there, loses their
-//! security key here too. kernoid does not tell: it ends the login of someone it switches off, and says so only to where
-//! they are logged in at that moment; of a role it says nothing. So the Sanatorium asks, again and again, about everyone
-//! who has a key: as a service account that may read who there is, and nothing else.
+//! security key here too; and a login ends once it has a role that was taken away. kernoid does not tell: it ends the
+//! login of someone it switches off, and says so only to where they are logged in at that moment; of a role it says
+//! nothing. So the Sanatorium asks, again and again, about everyone who has a key or is logged in: as a service account
+//! that may read who there is, and nothing else.
 //!
-//! Only a clear answer ends a key. While kernoid is down or answers strangely, the keys stay: an outage is what they are for.
+//! Only a clear answer ends anything. While kernoid is down or answers strangely, keys and logins stay: an outage is what
+//! the keys are for.
 
 use std::{
-    collections::HashSet,
+    collections::{BTreeMap, BTreeSet, HashSet},
     error::Error,
     time::{Duration, Instant},
 };
@@ -33,7 +35,7 @@ const PAGES: usize = 100;
 pub struct Directory {
     pub client_id: String,
     pub client_secret: String,
-    /// The Sanatorium's project in kernoid, whose roles say who is a nurse or doctor.
+    /// The Sanatorium's project in kernoid, with its roles.
     pub project: String,
     #[serde(default = "default_every_seconds")]
     pub every_seconds: u64,
@@ -77,6 +79,9 @@ struct Group {
     members: Vec<String>,
 }
 
+/// The accounts with each role; all roles are in it.
+type Roles = BTreeMap<Role, HashSet<String>>;
+
 pub struct Leavers {
     issuer: String,
     allow_private: bool,
@@ -109,9 +114,9 @@ impl Leavers {
             every.tick().await;
             let round = self.round().await;
             match &round {
-                Ok(()) if !fine => tracing::info!("kernoid says again whose account is switched off"),
+                Ok(()) if !fine => tracing::info!("kernoid says again who is still there"),
                 Err(error) if fine => {
-                    tracing::warn!(%error, "kernoid does not say whose account is switched off, so all security keys stay");
+                    tracing::warn!(%error, "kernoid does not say clearly who is still there, so keys and logins stay");
                 }
                 _ => {}
             }
@@ -119,25 +124,42 @@ impl Leavers {
         }
     }
 
-    /// Asks about everyone with a key, once. What goes wrong with one of them does not keep the others from being asked
-    /// about.
+    /// Asks about everyone with a key or a login, once. What goes wrong with one of them does not keep the others from
+    /// being asked about.
     pub async fn round(&mut self) -> Result<(), Failed> {
         let keys: Vec<(i64, String)> =
             sqlx::query_as("SELECT id, subject FROM security_keys WHERE until IS NULL ORDER BY id")
                 .fetch_all(&self.db)
                 .await?;
-        if keys.is_empty() {
+        // kernoid-auth's table: it keeps the roles as they were at the login.
+        let logins: Vec<(Vec<u8>, String, Vec<String>)> = sqlx::query_as(
+            "SELECT id_hash, subject, ARRAY(SELECT jsonb_array_elements_text(principal::jsonb -> 'roles'))
+             FROM kernoid_auth_sessions WHERE expires_at > now()",
+        )
+        .fetch_all(&self.db)
+        .await?;
+        if keys.is_empty() && logins.is_empty() {
             return Ok(());
         }
-        // Asked after the keys are read: whoever added one of them had their role before.
-        let (clinical, mut wrong) = match self.clinical().await {
-            Ok(clinical) => (Some(clinical), None),
+        // Asked after keys and logins are read: whoever has one of them had their role before.
+        let (holders, mut wrong) = match self.holders().await {
+            Ok(holders) => (Some(holders), None),
             Err(error) => (None, Some(error)),
         };
+        if let Some(holders) = &holders {
+            for (login, subject, roles) in logins {
+                let had = Role::known(&roles.into_iter().collect());
+                if had.iter().any(|role| !holders[role].contains(&subject)) {
+                    self.log_out(&login, &subject).await?;
+                }
+            }
+        }
         for (key, subject) in keys {
+            let clinical =
+                |holders: &Roles| [Role::Nurse, Role::Doctor].iter().any(|it| holders[it].contains(&subject));
             match self.left(&subject).await {
                 Ok(true) => self.end(key, &subject, "the account is switched off").await?,
-                Ok(false) if clinical.as_ref().is_some_and(|clinical| !clinical.contains(&subject)) => {
+                Ok(false) if holders.as_ref().is_some_and(|holders| !clinical(holders)) => {
                     self.end(key, &subject, "no longer a nurse or doctor").await?;
                 }
                 Ok(false) => {}
@@ -145,6 +167,13 @@ impl Leavers {
             }
         }
         wrong.map_or(Ok(()), Err)
+    }
+
+    /// This login alone. Whoever still has a role logs in again, and has the roles of now.
+    async fn log_out(&self, login: &[u8], subject: &str) -> Result<(), Failed> {
+        sqlx::query("DELETE FROM kernoid_auth_sessions WHERE id_hash = $1").bind(login).execute(&self.db).await?;
+        tracing::info!(subject, "a login has ended, because a role was taken away");
+        Ok(())
     }
 
     /// This key alone: its holder may be back, with a new one.
@@ -157,40 +186,41 @@ impl Leavers {
         Ok(())
     }
 
-    /// The accounts that are a nurse or doctor now, by themselves or through a group.
-    async fn clinical(&mut self) -> Result<HashSet<String>, Failed> {
-        let holders = format!("/v1/projects/{}/authorizations?limit=500", plain(&self.directory.project)?);
-        let (mut accounts, mut groups) = (HashSet::new(), HashSet::new());
-        let mut path = holders.clone();
+    /// Who has which role now, by themselves or through a group.
+    async fn holders(&mut self) -> Result<Roles, Failed> {
+        let list = format!("/v1/projects/{}/authorizations?limit=500", plain(&self.directory.project)?);
+        let mut holders: Roles = Role::ALL.into_iter().map(|role| (role, HashSet::new())).collect();
+        let mut groups: BTreeMap<String, BTreeSet<Role>> = BTreeMap::new();
+        let mut path = list.clone();
         for _ in 0..PAGES {
             let page: Holders = self.ask(&path).await?.ok_or("kernoid does not know the Sanatorium's project")?;
             for holder in page.items {
-                if holder.role != Role::Nurse.key() && holder.role != Role::Doctor.key() {
-                    continue;
-                }
+                let Some(role) = Role::ALL.into_iter().find(|role| role.key() == holder.role) else { continue };
                 match holder.principal_kind.as_str() {
-                    "account" => accounts.insert(holder.principal_id),
-                    "group" => groups.insert(holder.principal_id),
+                    "account" => holders.entry(role).or_default().insert(holder.principal_id),
+                    "group" => groups.entry(holder.principal_id).or_default().insert(role),
                     _ => return Err("a role is held by something unknown".into()),
                 };
             }
-            let Some(next) = page.next else {
-                for id in groups {
-                    let path = format!("/v1/groups/{}", plain(&id)?);
-                    let group: Group = self.ask(&path).await?.ok_or("a group with a role is missing")?;
-                    if group.id != id {
-                        return Err("kernoid answered about another group".into());
-                    }
-                    accounts.extend(group.members);
+            if let Some(next) = page.next {
+                path = format!("{list}&cursor={}", plain(&next)?);
+                continue;
+            }
+            for (id, roles) in groups {
+                let group: Group =
+                    self.ask(&format!("/v1/groups/{}", plain(&id)?)).await?.ok_or("a group with a role is missing")?;
+                if group.id != id {
+                    return Err("kernoid answered about another group".into());
                 }
-                // A house without any: far more likely the wrong project, or a kernoid that lost them.
-                return if accounts.is_empty() {
-                    Err("kernoid names no nurse and no doctor at all".into())
-                } else {
-                    Ok(accounts)
-                };
-            };
-            path = format!("{holders}&cursor={}", plain(&next)?);
+                for role in roles {
+                    holders.entry(role).or_default().extend(group.members.iter().cloned());
+                }
+            }
+            // A house without any: far more likely the wrong project, or a kernoid that lost them.
+            if holders[&Role::Nurse].is_empty() && holders[&Role::Doctor].is_empty() {
+                return Err("kernoid names no nurse and no doctor at all".into());
+            }
+            return Ok(holders);
         }
         Err("the list of role holders does not end".into())
     }

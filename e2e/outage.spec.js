@@ -64,7 +64,7 @@ test('the server goes down, the ward board stays readable, and the look joins th
   const record = await admit(nell, 'Billie', 'Moonflower, Bed 1');
   await admit(nico, 'Stella', 'Starlight, Bed 1');
 
-  // Dahlia is no longer a doctor: the key ends, though kernoid tells nobody.
+  // Dahlia is no longer a doctor: key and login end, though kernoid tells nobody.
   const dahlia = await withKey(browser);
   await logIn(dahlia, 'dahlia');
   await addKey(dahlia);
@@ -75,12 +75,18 @@ test('the server goes down, the ward board stays readable, and the look joins th
   const doctor = `/v1/projects/${project}/authorizations/doctor`;
   await admin('DELETE', `${doctor}/account/${staff.doctor}`);
   await expect.poll(readers, { timeout: 10_000 }).toBe(1);
+  await dahlia.goto('/wards');
+  await expect(dahlia.getByRole('heading', { name: 'Welcome', exact: true })).toBeVisible();
+  // kernoid still knows Dahlia, but does not let them in without a role.
+  await dahlia.getByRole('link', { name: 'Log in' }).click();
+  await expect(dahlia.getByRole('alert')).toContainText('This account may not use Sanatorium');
 
   // A doctor again, through a group this time: a new key, and it stays.
   const group = (await admin('POST', '/v1/groups', { name: 'Night doctors' })).id;
   await admin('PUT', `/v1/groups/${group}/members/${staff.doctor}`);
   await admin('PUT', `${doctor}/group/${group}`);
   await dahlia.goto('/');
+  await dahlia.getByRole('link', { name: 'Log in' }).click();
   await addKey(dahlia);
   await expect.poll(readers).toBe(2);
   await dahlia.waitForTimeout(3000);
