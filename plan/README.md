@@ -2,6 +2,7 @@
 
 - 📖 `ROADMAP.md`: the plan as text
 - 💻 `IMAGE.md`: how the image for staff computers gets built
+- 🖥️ `REAL-PC.md`: how it gets onto the first real PC
 - 🌙 `roadmap.pdf`: the same plan, dark and cute
 - 🎨 `roadmap.typ`: the source of the PDF
 

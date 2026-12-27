@@ -47,7 +47,7 @@ The downloads were calculated on 27 December 2026 with a draft, before building.
 | Only our pages | Chromium's own rules: everything blocked except the Sanatorium, its login and `localhost:8182`. No developer tools, downloads, printing, other extensions or saved passwords | ✅ Tested |
 | Cannot be changed | The system is read-only and checks itself (dm-verity). The rest is in memory | ✅ Tested. Without Secure Boot, a whole other system could still be started: step 4 |
 | Our `staff-computer` program | Its own user, always running | ✅ Tested |
-| A small encrypted place | For the token, the sealed copy and the looks still to hand over. Made at the first start, opened by the computer's own chip (TPM) alone | ✅ Tested, with a simulated chip |
+| A small encrypted place | For the token, the sealed copy and the looks still to hand over. Made at the first start, opened by the computer's own chip (TPM) | ✅ Tested, with a simulated chip. ⚠️ The chip still opens it for any system started on that computer, see [`REAL-PC.md`](REAL-PC.md) |
 | The way to the emergency copy | A tiny extension of our own (`image/extension`). When a page cannot load, it goes to `http://localhost:8182` | ✅ Tested |
 | Setup stick | USB stick named `SANATORIUM` with one file, `token`. Afterwards sticks are switched off | ✅ Tested |
 | Security keys | USB keys reach the browser | 🌫️ Untried in the image |
@@ -68,7 +68,7 @@ The downloads were calculated on 27 December 2026 with a draft, before building.
 | 1 🧹 Room ✅ | Clear out what nothing uses in the Nix store | Done: about 30 GB are free | Given |
 | 2 🏗️ Helper ✅ | Set up the Linux helper | Done: it built and ran a tiny program for both kinds of processor | Given: 0.3 GB download. The Mac's password was not needed |
 | 3 🧪 First image ✅ | For this Mac's processor, with our program in it, tried in a window and by automatic tests | Done: server off, and the test still reads the ward board with an invented key. Nothing it tried from the list below got out | Given: 1.8 GB download |
-| 4 🖥️ Real computer | The same image for ordinary PCs, on one real machine with a real key | Ophelia opens the copy on it | A computer to try, whose disk is wiped |
+| 4 🖥️ Real computer | The same image for ordinary PCs, on one real machine with a real key. Planned in [`REAL-PC.md`](REAL-PC.md) | Ophelia opens the copy on it | 2.2 GB download, a PC to try and a USB drive that gets wiped. The PC's own disk stays as it is |
 | 5 🌙 The rest of phase C | Quiet lock, quick change of person, touch, printing | As in `ROADMAP.md` | Its own yes |
 
 ## The Linux helper 🐧
@@ -112,7 +112,7 @@ Tested automatically with `image/test.sh`:
 - ✅ A USB stick after the setup: ignored
 - ✅ Close or crash the browser: it comes back at the Sanatorium
 - ✅ Change the system on the disk: it does not start
-- ✅ Put the disk into another computer: the token and the copy stay shut
+- ✅ Put the disk into another computer: the token and the copy stay shut. (Another system on the *same* computer could open the token)
 - ✅ Switch the server off, then load a page: the emergency copy appears. After a power cut too
 
 Three protections were taken out on purpose (addresses, extra tabs, sticks), and the test noticed each time.

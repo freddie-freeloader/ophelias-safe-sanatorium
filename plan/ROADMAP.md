@@ -108,7 +108,7 @@ Each phase ends with something you can click through. No dates yet.
 
 ### Phase C: Staff computers and tablets 💻
 
-🕯️ Begun on 26 December 2026: the emergency copy works. On 27 December, Ophelia opened it with a real USB security key while the server was off. The NixOS image is still to come.
+🕯️ Begun on 26 December 2026: the emergency copy works. On 27 December, Ophelia opened it with a real USB security key while the server was off. The first NixOS image runs in a window on her Mac. A real PC is planned in `REAL-PC.md`.
 
 - A NixOS image for the computers and tablets staff use. It starts straight into the Sanatorium and opens nothing else.
 - Tablets to carry around the ward: big buttons, everything works by touch. They must be tablet PCs that can run NixOS. iPads and most Android tablets cannot.
