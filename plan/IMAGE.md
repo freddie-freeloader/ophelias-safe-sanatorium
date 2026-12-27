@@ -82,7 +82,7 @@ The downloads were calculated on 27 December 2026 with a draft, before building.
 
 - 🔓 It needs no password and changes none of the Mac's Nix settings: the first plan had three. We ask it directly instead of teaching Nix about it
 - 😴 It wakes up in about 12 seconds when asked, and falls asleep after 10 quiet minutes (both tried)
-- 🎯 Its limits: 18 GB of disk, which it takes only as it fills and gives back when something is deleted, 4 GB of memory and 6 processor cores while awake
+- 🎯 Its limits: 18 GB of disk, which it takes only as it fills and gives back when something is deleted, 8 GB of memory and 6 processor cores while awake
 - 🔒 It answers only on this Mac itself (`127.0.0.1:31022`) and cannot see the Mac's folders. Builds in it are walled off (`sandbox = true`)
 - 🍎 While it is awake, macOS writes two small files of its own network sharing: `/etc/bootpd.plist` and `/etc/com.apple.mis.rtadvd.conf`. The first one stays afterwards, nearly empty
 - 🐌 It only builds. Computers inside the helper were far too slow for the tests, so those run on the Mac itself
@@ -125,7 +125,7 @@ Still to try, by hand on the real machine:
 
 ## Not known yet 🌫️
 
-- **The image for ordinary PCs** (`pc`) is written, but not built or started
+- **The image for ordinary PCs** (`pc`) was started once on an imitated PC, but never on a real one
 - Whether a real security key reaches the window. The test hands an invented key's secret to our program directly, not through the browser
 - A real chip (TPM), real Wi-Fi and graphics, and Secure Boot
 - Which computers and tablets. Good to have: an ordinary PC (Intel or AMD), a TPM 2.0 chip, 8 GB memory, and Secure Boot with our own keys

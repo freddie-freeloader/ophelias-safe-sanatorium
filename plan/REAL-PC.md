@@ -1,6 +1,6 @@
 # Plan: the first real PC 🖥️🌸
 
-27 December 2026, step 4 of [`IMAGE.md`](IMAGE.md). **Step 1 has begun:** the USB drive is spared and tested, and everything for the PC version is downloaded and compiled. It is not packed into an image yet, because the Mac has too little free space. Nothing is installed.
+27 December 2026, step 4 of [`IMAGE.md`](IMAGE.md). **Step 1 is done:** the version for PCs is built, and an imitated PC started it on this Mac. No real PC has. Nothing is installed.
 
 ## In short 🌷
 
@@ -24,7 +24,7 @@
 - 👍 An old office PC or a laptop is fine. A laptop brings its own keyboard, but closing the lid is untried
 - 👎 Better not: the only computer somebody needs, or one from work
 
-Also needed: a USB drive of 8 GB or more, a small USB stick for the setup, a network cable (the Mac may need an adapter), and the security key.
+Also needed: a USB drive of 8 GB or more (the image takes 2.8 GB, and 1 GB more at the first start), a small USB stick for the setup, a network cable (the Mac may need an adapter), and the security key.
 
 ## What gets wiped 🧹
 
@@ -45,18 +45,19 @@ With the image we have, for this Mac's processor, started from a pretend USB dri
 - ✅ **Fixed the same day:** the image first switched off its own USB drive after 8 seconds. Now it spares the drive it was started from, and only that one. `image/test.sh` tries everything twice, from inside and from USB beside somebody else's disk
 - ⚠️ **The chip opens the encrypted place for any system started on that computer**, not only for ours (its list of conditions, `tpm2-pcrs`, is empty). A disk alone tells nothing. Whoever has the *whole* PC could read the computer's token, but the ward board stays sealed with the security keys. Fixed with Secure Boot, in step 4
 
-## Packing the PC version 📦
+## The version for PCs 📦
 
-- 📏 Packing takes about 6 GB for a while, in the helper. With less than 10 GB free on the Mac, better not start
-- 🧩 Translated by Rosetta, the packing tools do not work together. So `image/pc.nix` uses those of the helper's own kind of processor. With them it starts packing, but it has not finished once yet
-- ▶️ Go on with `dev/linux-helper/build.sh --print-out-paths --file image pc.trial`. What it needs is marked in the helper (`~/roots`), so it does not download or compile again
-- 🖥️ Then start it once in UTM, imitated: Intel processor, chip, USB drive, and Secure Boot off
+- ✅ **Built and started** on 27 December 2026. UTM imitated an Intel PC with a chip and a USB drive. The image made its encrypted place, took a pretend setup stick, and showed the Sanatorium of this Mac. The first page came after about a minute, because imitating is slow
+- 🌫️ That does not show whether a real PC's graphics, network and chip work. Secure Boot was off, and the way out and the outage were tested with this Mac's version only
+- 📍 The image is `.devenv/state/image/pc/pc.raw`, 2.8 GB. It is made for trying on this Mac (`trial.nix`): on a real PC it starts, but finds the Sanatorium only with the tunnel of step 3
+- 🔁 Build it again: `dev/linux-helper/build.sh --print-out-paths --file image pc.trial`. Have 10 GB free. Packing alone takes a few minutes, everything from the start about 15
+- 🧩 Translated by Rosetta, the packing tools do not work together. So `image/pc.nix` uses those of the helper's own kind of processor. The helper needs its 8 GB of memory for it
 
 ## The steps 🪜
 
 | Step | What | ✅ Done when | Needs a yes for |
 | --- | --- | --- | --- |
-| 1 🛠️ Prepare | Let the image keep its own USB drive, and only that one. Test it beside a second disk, on every build. Build the version for PCs and start it once in UTM, which can imitate a PC, slowly | All tests pass, and the PC version reaches "One moment, please" on this Mac | 2.2 GB download (6.2 GB unpacked, in the helper) |
+| 1 🛠️ Prepare ✅ | Let the image keep its own USB drive, and only that one. Test it beside a second disk, on every build. Build the version for PCs and start it once in UTM, which can imitate a PC, slowly | Done: all tests pass, and the PC version reaches the Sanatorium on this Mac | Given: 2.2 GB download |
 | 2 🔌 First start | Write the USB drive, start the PC from it | Picture, keyboard, network and chip work, and the PC's own disk is untouched | The PC, and wiping the USB drive |
 | 3 🔑 Key and outage | Connect it to the Sanatorium on the Mac, then pull the cable | **Ophelia opens the copy on it with the real key**, and tries to get out by hand | Opening the Sanatorium to the PC over the network |
 | 4 🔒 Secure Boot | Sign the image with our own keys, and let the chip open the encrypted place for our system alone | Another system started on that PC cannot open it | Changing the PC's trusted keys |
@@ -79,7 +80,6 @@ Today the Sanatorium answers on this Mac only, without encryption. For the PC:
 
 - Which PC. That is Ophelia's choice
 - Whether every USB drive works. The test uses an ordinary one. Fast ones speak another language (UAS): its driver is in, but untried
-- How big the PC version is. This Mac's version is 1.7 GB, and firmware adds to it
 - Whether a PC still starts well with our own Secure Boot keys. Some need the maker's keys as well
 
 ## Looked up 📚
