@@ -223,7 +223,7 @@ The practice edition is the hospital edition with fewer rooms in the house. Fixe
 ], [one invented patient goes from admission to discharge, and the log shows every look.])
 
 #phase("C", lilac, [Staff computers and tablets 💻], [
-  🕯️ Begun on 26 December 2026: the emergency copy works, tried with virtual security keys. The NixOS image is still to come.
+  🕯️ Begun on 26 December 2026: the emergency copy works. On 27 December, Ophelia opened it with a real USB security key while the server was off. The NixOS image is still to come.
   - A NixOS image for the computers and tablets staff use. It starts straight into the Sanatorium and opens nothing else.
   - Tablets to carry around the ward: big buttons, everything works by touch. They must be tablet PCs that can run NixOS. iPads and most Android tablets cannot.
   - It locks itself after a quiet moment, and changing to another person is quick.

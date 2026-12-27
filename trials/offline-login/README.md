@@ -51,6 +51,7 @@ Guessing took about 70 ms a try on one core of an M4. Calculated from that, for 
 ## Not tried yet 🌙
 
 - **A real security key.** These were Chromium's virtual ones. The standard says that without the PIN a key gives a different secret, and that it locks after 8 wrong PINs at most ([CTAP 2.1](https://fidoalliance.org/specs/fido-v2.1-ps-20210615/fido-client-to-authenticator-protocol-v2.1-ps-errata-20220621.html))
+  - Since then, on 27 December 2026, one real key opened the real emergency copy (see `plan/HANDOFF.md`). Wrong PINs were not tried on it
 - **Real tablets and NixOS.** On Linux the key has to be plugged in: Chrome there [takes USB keys, not NFC](https://developers.yubico.com/WebAuthn/WebAuthn_Browser_Support/). So tablets need a USB port
 - **A short PIN held by the tablet's security chip** (TPM), which could slow guessing down. It depends on each tablet's chip
 - **Phones as keys** are out: up to CTAP 2.2 they [need a server on the internet](https://www.corbado.com/blog/proximity-exchange-protocol-pxp)

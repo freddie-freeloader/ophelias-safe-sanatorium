@@ -9,7 +9,8 @@ For the agent that takes over on Ophelia's Mac. Written on 26 December 2026.
 - **Phase C is approved and has begun** (26 December 2026) with the trial of logging in while the server is down: [`trials/offline-login`](../trials/offline-login/README.md). Ophelia chose **security keys only**, and a forgotten key means asking a colleague.
 - **Built in phase C so far:** adding a security key, sealed copies, the program for staff computers, reporting one lost, late looks joining the log.
 - **Still to build in phase C:** the NixOS image that starts straight into the Sanatorium, touch and tablets, locking the everyday login and changing person quickly, printing. In an outage a page that is loading shows the browser's own error: the image has to lead to `http://localhost:8182` then.
-- **Never tried with a real security key**, only with Chromium's virtual ones.
+- **Tried with a real security key** on 27 December 2026: Ophelia's "Clife Key" over USB, in Chrome Canary 162 on her Mac. She added it, switched the server off and opened the copy, and the look joined the log. Other keys, NixOS and tablets are untried.
+- Easily confused: kernoid's login page has a key button of its own. The key for the emergency copy is not registered there, so it answers "not registered with this website".
 - Known gap: switching off an account in kernoid does not end that person's security key. They have to come out of `house.toml` too.
 - Gordon's choices in phase C, not Ophelia's: 8 hours on a computer and 2 on a tablet, one key for each person, everyone working on a ward can report its computers lost.
 - For the NixOS image, this Mac cannot build Linux programs yet (no Linux builder), and has about 6.6 GB free.
@@ -75,4 +76,4 @@ Read from its docs, design papers (`kpr/`) and a search of the code. Nothing was
 
 ## Good first step
 
-Go on with phase C in `ROADMAP.md`: try a real security key, then the NixOS image.
+Go on with phase C in `ROADMAP.md`: the NixOS image is next.

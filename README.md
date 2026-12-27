@@ -33,7 +33,7 @@ A calm hospital platform that also works with the network cable out.
 
 You need a USB security key with a PIN (FIDO2, with the "hmac-secret" extension), and Chrome or another Chromium browser.
 
-1. Log in as **nell**, choose *My key* and add your key
+1. Log in as `nell@sanatorium.example` with the password, not with a key. Choose *My key* and add your key
 2. Open the staff computer at <http://localhost:8182> and choose *Go on*. From then on, the Sanatorium's pages know the way back
 3. `devenv processes stop sanatorium`: PostgreSQL, kernoid and the Sanatorium are gone
 4. After about ten seconds, the open page offers the emergency copy. Open it with your key
@@ -42,6 +42,7 @@ You need a USB security key with a PIN (FIDO2, with the "hmac-secret" extension)
 - 🔑 The copy is sealed to the nurses and doctors of the ward. Neither the server nor the staff computer keeps anything that opens it
 - ⏳ It deletes itself after 8 hours, on a tablet after 2
 - 📱 Lost? *Wards*, then *Staff computers of the ward*. It gets no new copies
+- 🚪 The login page has a key button of its own. This key is not for that one, only for the emergency copy
 - 🙋 A forgotten key means asking a colleague: Ophelia's choice
 - ⚠️ Whoever leaves has to come out of `house.toml` too. Switching off the account in kernoid alone does not end their key
 
