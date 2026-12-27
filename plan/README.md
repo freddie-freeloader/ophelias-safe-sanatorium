@@ -1,6 +1,7 @@
 # Ophelia's Safe Sanatorium: roadmap 🏥🌸
 
 - 📖 `ROADMAP.md`: the plan as text
+- 💻 `IMAGE.md`: how the image for staff computers gets built
 - 🌙 `roadmap.pdf`: the same plan, dark and cute
 - 🎨 `roadmap.typ`: the source of the PDF
 
