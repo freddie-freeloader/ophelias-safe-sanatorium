@@ -1,12 +1,12 @@
 # Plan: the image for staff computers 💻🌸
 
-27 December 2026, for phase C. **Only a plan:** nothing is installed or built yet. Each step that installs or downloads something needs Ophelia's yes first.
+27 December 2026, for phase C. **Step 1 is done**, nothing is installed or built yet. Each step that installs or downloads something needs Ophelia's yes first.
 
 ## In short 🌷
 
 - 🏗️ **Build it on this Mac**, in a small Linux helper that Apple's own virtualisation runs
 - 🧪 **Try it on this Mac too**, in a window, before any real computer is needed
-- 💾 **Make room first:** 9.3 GB are free, and it needs roughly 10 to 12 GB
+- 💾 **There is room now:** about 30 GB are free, and it needs roughly 10 to 12 GB
 - 🖥️ **Real computers come last.** Which ones is Ophelia's choice, and can wait until step 4
 
 ## Where it can be built 🏗️
@@ -35,7 +35,7 @@ Calculated on 27 December 2026 with a draft (`trials/staff-computer-image/draft.
 | The same without firmware for every device there is | 0.9 GB | 3.4 GB |
 | The finished image, in the helper and copied out | none | not measured, a guess: 2 to 5 GB |
 
-- 🧹 The Nix store holds about **10.7 GB that nothing uses any more**. `nix-store --gc` frees it. Old versions one can go back to stay. Something may have to be downloaded again later
+- 🧹 The Nix store was cleared on 27 December 2026, with Ophelia's yes: 16.8 GB that nothing used any more. Eight older copies of Ophelia's own folders (`moneyz`, `nix-config`) had no exact original, so they stay, marked in `~/.local/state/nix/kept-2026-12-27`. Whether they may go is Ophelia's choice
 - 🐘 The largest parts: firmware 0.9 GB, Chromium 0.8 GB, graphics 0.9 GB
 - 🎯 The helper's own disk may grow to 20 GB by default. We limit it to what is free
 
@@ -62,7 +62,7 @@ Calculated on 27 December 2026 with a draft (`trials/staff-computer-image/draft.
 
 | Step | What | ✅ Done when | Needs a yes for |
 | --- | --- | --- | --- |
-| 1 🧹 Room | Clear out what nothing uses in the Nix store | About 20 GB are free | Deleting it |
+| 1 🧹 Room ✅ | Clear out what nothing uses in the Nix store | Done: about 30 GB are free | Given |
 | 2 🏗️ Helper | Set up the Linux helper | It builds a tiny Linux program for both kinds of processor | 0.3 GB download, and the Mac's password (Ophelia types it) |
 | 3 🧪 First image | For this Mac's processor, with our program in it, tried in a window and by automatic tests | Server off, and the ward board can still be read. The list below fails to get out | About 1.8 GB download |
 | 4 🖥️ Real computer | The same image for ordinary PCs, on one real machine with a real key | Ophelia opens the copy on it | A computer to try, whose disk is wiped |
