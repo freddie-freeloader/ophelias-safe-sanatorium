@@ -8,14 +8,14 @@ For the agent that takes over on Ophelia's Mac. Written on 26 December 2026.
 - **Phase 1 is built** (26 December 2026), after Ophelia's yes: patients, beds, the ward board, own-ward rules, emergency access and the read log.
 - **Phase C is approved and has begun** (26 December 2026) with the trial of logging in while the server is down: [`trials/offline-login`](../trials/offline-login/README.md). Ophelia chose **security keys only**, and a forgotten key means asking a colleague.
 - **Built in phase C so far:** adding a security key, sealed copies, the program for staff computers, reporting one lost, late looks joining the log.
-- **Still to build in phase C:** the NixOS image that starts straight into the Sanatorium, touch and tablets, locking the everyday login and changing person quickly, printing. In an outage a page that is loading shows the browser's own error: the image has to lead to `http://localhost:8182` then.
-- **Tried with a real security key** on 27 December 2026: Ophelia's "Clife Key" over USB, in Chrome Canary 162 on her Mac. She added it, switched the server off and opened the copy, and the look joined the log. Other keys, NixOS and tablets are untried.
+- **Still to build in phase C:** the image on a real PC, touch and tablets, locking the everyday login and changing person quickly, printing. In an ordinary browser a page that is loading in an outage still shows the browser's own error. The image leads to `http://localhost:8182` then.
+- **Tried with a real security key** on 27 December 2026: Ophelia's "Clife Key" over USB, in Chrome Canary 162 on her Mac. She added it, switched the server off and opened the copy, and the look joined the log. Other keys, a real key in the image, and tablets are untried.
 - Easily confused: kernoid's login page has a key button of its own. The key for the emergency copy is not registered there, so it answers "not registered with this website".
 - **Whoever is switched off or deleted in kernoid, or is no longer a nurse or doctor there, loses their key** (since 27 December 2026). Roles through a group count too. The Sanatorium asks every 30 seconds, as a service account that may only read the directory. Switched on again, they add their key anew. While kernoid does not answer clearly, all keys stay, and the log says so.
 - **A login ends once one of its roles is taken away**, also within half a minute (since 27 December 2026). Whoever has another role left logs in again. A new role counts from the next login. While kernoid does not answer clearly, logins stay as well; they last 8 hours at most.
 - `src/leavers.rs` reads and deletes in kernoid-auth's own table `kernoid_auth_sessions`, because the library cannot list logins. Look at it again with every new release of kernoid-auth.
 - Gordon's choices in phase C, not Ophelia's: 8 hours on a computer and 2 on a tablet, one key for each person, everyone working on a ward can report its computers lost.
-- **The NixOS image is planned, not built** (27 December 2026): [`IMAGE.md`](IMAGE.md), with a draft in `trials/staff-computer-image`. This Mac builds Linux programs in a small helper now (`dev/linux-helper`, no password and no changed settings), and has about 25 GB free. Every further download needs Ophelia's yes, step 3's too.
+- **The first NixOS image is built** (27 December 2026): [`IMAGE.md`](IMAGE.md) says what is tested and what is not. It lives in `image/`, runs in a window on this Mac and passes `image/test.sh`. No real computer has started it, and the version for ordinary PCs is not built. This Mac builds it in a small Linux helper (`dev/linux-helper`). Every further download needs Ophelia's yes, step 4's too.
 - **Phase 2 is not approved yet.** Ask before you build it.
 - Gordon's choices in phase 1, not Ophelia's: rules in our own SQL (`src/access.rs`) instead of `kernoid-access`; emergency access lasts 60 minutes and is for reading; the front desk sees every patient; after a discharge the ward no longer sees the record; in the practice edition the whole team sees everyone.
 - **No regular backup, by Ophelia's decision** (26 December 2026): "local is fine for now". Do not set one up or keep asking. `devenv shell -- backup <folder>` makes a copy by hand.
@@ -78,4 +78,4 @@ Read from its docs, design papers (`kpr/`) and a search of the code. Nothing was
 
 ## Good first step
 
-Go on with phase C in `ROADMAP.md`: the NixOS image is next, step by step as in `IMAGE.md`.
+Go on with phase C in `ROADMAP.md`: the image on a real PC is step 4 in `IMAGE.md`, and needs Ophelia's yes and a PC whose disk may be wiped.

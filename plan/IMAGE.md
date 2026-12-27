@@ -1,12 +1,12 @@
 # Plan: the image for staff computers 💻🌸
 
-27 December 2026, for phase C. **Steps 1 and 2 are done**, the image itself is not built yet. Each step that installs or downloads something needs Ophelia's yes first.
+27 December 2026, for phase C. **Steps 1 to 3 are done:** the first image is built, tested and runs in a window on this Mac. No real computer has started it yet. Each step that installs or downloads something needs Ophelia's yes first.
 
 ## In short 🌷
 
 - 🏗️ **Build it on this Mac**, in a small Linux helper that Apple's own virtualisation runs
 - 🧪 **Try it on this Mac too**, in a window, before any real computer is needed
-- 💾 **There is room now:** about 25 GB are free, and it needs roughly 10 to 12 GB
+- 💾 **It is tight:** about 10 GB are free with the helper, its results and the window's computer on the disk
 - 🖥️ **Real computers come last.** Which ones is Ophelia's choice, and can wait until step 4
 
 ## Where it can be built 🏗️
@@ -26,14 +26,14 @@ Found on this Mac:
 
 ## What it needs 💾
 
-Calculated on 27 December 2026 with a draft (`trials/staff-computer-image/draft.nix`), without building it:
+The downloads were calculated on 27 December 2026 with a draft, before building. The image is measured:
 
 | What | Download | On disk |
 | --- | --- | --- |
 | The Linux helper | 0.3 GB | 1.0 GB |
 | Parts for the image, for an ordinary PC | 1.8 GB | 4.3 GB |
 | The same without firmware for every device there is | 0.9 GB | 3.4 GB |
-| The finished image, in the helper and copied out | none | not measured, a guess: 2 to 5 GB |
+| The finished image, for this Mac's processor | none | 1.7 GB for each copy |
 
 - 🧹 The Nix store was cleared on 27 December 2026, with Ophelia's yes: 16.8 GB that nothing used any more. Eight older copies of Ophelia's own folders (`moneyz`, `nix-config`) had no exact original, so they stay, marked in `~/.local/state/nix/kept-2026-12-27`. Whether they may go is Ophelia's choice
 - 🐘 The largest parts: firmware 0.9 GB, Chromium 0.8 GB, graphics 0.9 GB
@@ -41,17 +41,20 @@ Calculated on 27 December 2026 with a draft (`trials/staff-computer-image/draft.
 
 ## What is in the image 🎁
 
-| Piece | How | Sure? |
+| Piece | How | State |
 | --- | --- | --- |
-| One program on the whole screen | `cage` shows Chromium and nothing else. No desktop, no command line, nobody can log in to the system | In the draft |
-| Only our pages | Chromium's own rules: everything blocked except the Sanatorium, its login and `localhost:8182`. No developer tools, downloads, extensions or saved passwords | Partly in the draft |
-| Cannot be changed | The system is read-only and checks itself (dm-verity) | In the draft |
-| Our `staff-computer` program | Its own user, always running | To build |
-| A small encrypted place | For the address, the token, the sealed copy and the looks still to hand over. Opened by the computer's own chip (TPM), so a disk taken out is useless. It has to survive a restart, or a power cut would lose the copy | To try |
-| **The way to the emergency copy** | When a page cannot load, the browser must go to `http://localhost:8182`, not show its own error. First try: a tiny extension of our own. Otherwise the program that starts the browser does it | ⚠️ To try early |
-| Security keys | USB keys reach the browser. Other USB devices, such as sticks, are ignored | To try |
+| One program on the whole screen | `cage` shows Chromium and nothing else. No desktop, no command line, nobody can log in to the system | ✅ Tested |
+| Only our pages | Chromium's own rules: everything blocked except the Sanatorium, its login and `localhost:8182`. No developer tools, downloads, printing, other extensions or saved passwords | ✅ Tested |
+| Cannot be changed | The system is read-only and checks itself (dm-verity). The rest is in memory | ✅ Tested. Without Secure Boot, a whole other system could still be started: step 4 |
+| Our `staff-computer` program | Its own user, always running | ✅ Tested |
+| A small encrypted place | For the token, the sealed copy and the looks still to hand over. Made at the first start, opened by the computer's own chip (TPM) alone | ✅ Tested, with a simulated chip |
+| The way to the emergency copy | A tiny extension of our own (`image/extension`). When a page cannot load, it goes to `http://localhost:8182` | ✅ Tested |
+| Setup stick | USB stick named `SANATORIUM` with one file, `token`. Afterwards sticks are switched off | ✅ Tested |
+| Security keys | USB keys reach the browser | 🌫️ Untried in the image |
+| Keyboard | German, as a setting (`sanatorium.keyboard`) | Built. Tried only with the American one |
+| Two places for the system | The running one and the next one, so that a bad update goes back by itself | To build |
 | The right time | From the Sanatorium's server. The end of the copy depends on it | To build |
-| The hospital's own certificate | So that the server is trusted without the internet | To build |
+| The hospital's own certificate | So that the server is trusted without the internet. The window uses `http` on this Mac alone | To build |
 | Printing | CUPS, with the ward's printer | Later step |
 | Tablets | An on-screen keyboard. `cage` probably cannot show one beside the browser, so tablets may need `sway` or `labwc` instead | Later step |
 
@@ -64,7 +67,7 @@ Calculated on 27 December 2026 with a draft (`trials/staff-computer-image/draft.
 | --- | --- | --- | --- |
 | 1 🧹 Room ✅ | Clear out what nothing uses in the Nix store | Done: about 30 GB are free | Given |
 | 2 🏗️ Helper ✅ | Set up the Linux helper | Done: it built and ran a tiny program for both kinds of processor | Given: 0.3 GB download. The Mac's password was not needed |
-| 3 🧪 First image | For this Mac's processor, with our program in it, tried in a window and by automatic tests | Server off, and the ward board can still be read. The list below fails to get out | About 1.8 GB download |
+| 3 🧪 First image ✅ | For this Mac's processor, with our program in it, tried in a window and by automatic tests | Done: server off, and the test still reads the ward board with an invented key. Nothing it tried from the list below got out | Given: 1.8 GB download |
 | 4 🖥️ Real computer | The same image for ordinary PCs, on one real machine with a real key | Ophelia opens the copy on it | A computer to try, whose disk is wiped |
 | 5 🌙 The rest of phase C | Quiet lock, quick change of person, touch, printing | As in `ROADMAP.md` | Its own yes |
 
@@ -79,29 +82,53 @@ Calculated on 27 December 2026 with a draft (`trials/staff-computer-image/draft.
 
 - 🔓 It needs no password and changes none of the Mac's Nix settings: the first plan had three. We ask it directly instead of teaching Nix about it
 - 😴 It wakes up in about 12 seconds when asked, and falls asleep after 10 quiet minutes (both tried)
-- 🎯 Its limits: 18 GB of disk, which it takes only as it fills, and 3 GB of memory. More memory may be needed for the automatic tests
+- 🎯 Its limits: 18 GB of disk, which it takes only as it fills and gives back when something is deleted, 8 GB of memory and 6 processor cores while awake
 - 🔒 It answers only on this Mac itself (`127.0.0.1:31022`) and cannot see the Mac's folders. Builds in it are walled off (`sandbox = true`)
 - 🍎 While it is awake, macOS writes two small files of its own network sharing: `/etc/bootpd.plist` and `/etc/com.apple.mis.rtadvd.conf`. The first one stays afterwards, nearly empty
-- 🧪 It offers what automatic tests need (`kvm`), for this Mac's kind of processor. No such test has run yet
+- 🐌 It only builds. Computers inside the helper were far too slow for the tests, so those run on the Mac itself
+
+## The image 📦
+
+The helper has to run for the first build, and after a change.
+
+| Do | Command (in the project's folder) |
+| --- | --- |
+| Test it: 2 minutes, and a few more when it has to build | `image/test.sh` |
+| Open it in a window. Its server is this Mac's Sanatorium (`devenv up`) | `image/window.sh` |
+| The same as a brand-new computer | `image/window.sh again` |
+| Remove the test's and the window's computers | Delete `.devenv/state/image` |
+
+- 🧩 `staff-computer.nix` is the image itself. `tested.nix` and `trial.nix` are small additions for the test and the window
+- 🖼️ The test leaves pictures of the screen in `.devenv/state/image/pictures`
+- 👩‍💻 `window.sh` adds a computer called "Window on the Mac" to the ward Moonflower. `again` adds another one, and the old one stays listed
+- ⏱️ From switching on to the Sanatorium: about 10 seconds in the test
 
 ## Trying to get out 🦹
 
-Automatic tests on every build, then by hand on the real machine:
+Tested automatically with `image/test.sh`:
 
-- Other addresses, `file://`, `chrome://` pages, "view source", new windows
-- Keys: other consoles (Ctrl+Alt+F2), closing the browser, developer tools, print and save windows
-- A USB stick, a second keyboard, a restart with a stick in it
-- Crash the browser: it comes back at the Sanatorium
-- Change the system on the disk: it does not start
-- Take the disk out: neither the token nor the copy can be read
-- Switch the server off in the middle of loading a page: the way to the emergency copy appears
+- ✅ Ten other addresses: `file://`, `chrome://` pages, "view source", `data:` and others
+- ✅ 36 keys and combinations: new tabs and windows, developer tools, print, save, other consoles (Ctrl+Alt+F2). At most a message comes, and Esc closes it
+- ✅ A USB stick after the setup: ignored
+- ✅ Close or crash the browser: it comes back at the Sanatorium
+- ✅ Change the system on the disk: it does not start
+- ✅ Put the disk into another computer: the token and the copy stay shut
+- ✅ Switch the server off, then load a page: the emergency copy appears. After a power cut too
+
+Three protections were taken out on purpose (addresses, extra tabs, sticks), and the test noticed each time.
+
+Still to try, by hand on the real machine:
+
+- A second keyboard, and a restart with a stick in it
+- Switch the server off in the middle of loading a page
+- Shift+Esc shows Chromium's list of tasks. It can end nothing, but it is not pretty
 
 ## Not known yet 🌫️
 
-- The draft was calculated, **not built or started**
-- Whether a real security key reaches a window in UTM. If not, that part waits for step 4, and the tests use an invented key as before
+- **The image for ordinary PCs** (`pc`) is written, but not built or started
+- Whether a real security key reaches the window. The test hands an invented key's secret to our program directly, not through the browser
+- A real chip (TPM), real Wi-Fi and graphics, and Secure Boot
 - Which computers and tablets. Good to have: an ordinary PC (Intel or AMD), a TPM 2.0 chip, 8 GB memory, and Secure Boot with our own keys
-- How long a build takes. The tiny programs took under a second, which says little about the image
 
 ## Looked up 📚
 

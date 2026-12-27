@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "The way back",
+  "version": "1",
+  "description": "When a page of the Sanatorium cannot load, this leads to the staff computer's own page with the emergency copy.",
+  "permissions": [
+    "webNavigation",
+    "tabs"
+  ],
+  "host_permissions": [
+    "http://localhost:8182/*"
+  ],
+  "background": {
+    "service_worker": "way-back.js"
+  }
+}

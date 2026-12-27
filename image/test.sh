@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Builds the image in the Linux helper, which has to run (dev/linux-helper/start.sh), and tries it on this Mac: test.py.
+# Pictures of the screen end up in .devenv/state/image/pictures.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+state="$PWD/.devenv/state/image"
+helper="$PWD/.devenv/state/linux-helper"
+mkdir -p "$state"
+
+built=$(dev/linux-helper/build.sh --print-out-paths --file image mac.tested)
+if [ "$(cat "$state/tested.from" 2>/dev/null)" != "$built" ]; then
+    rm -f "$state/tested.from"
+    ssh -F "$helper/ssh_config" linux-helper "cat $built/*.raw" > "$state/tested.raw"
+    echo "$built" > "$state/tested.from"
+fi
+nix build --file image tools --out-link "$state/tools"
+export QEMU SWTPM IMAGE="$state/tested.raw" WORK
+tools="$state/tools"
+QEMU=$(dirname "$(dirname "$(readlink -f "$tools/bin/qemu-img")")")
+SWTPM="$tools/bin/swtpm"
+
+# Short, because the path of a socket may not be long.
+WORK=$(mktemp -d /tmp/image.XXXXXX)
+trap 'rm -rf "$WORK"' EXIT
+truncate -s 64M "$WORK/efi-vars"
+truncate -s 4M "$WORK/stick"
+"$tools/bin/mkfs.vfat" -n SANATORIUM "$WORK/stick" >/dev/null
+echo invented-token | "$tools/bin/mcopy" -i "$WORK/stick" - ::token
+
+rm -rf "$state/pictures"
+mkdir -p "$state/pictures"
+cat > "$WORK/driver.json" <<JSON
+{ "vms": {}, "containers": {}, "vlans": [], "global_timeout": 900, "enable_ssh_backdoor": false, "test_script": "$WORK/test.py" }
+JSON
+cat > "$WORK/test.py" <<PYTHON
+try:
+    exec(compile(open("$PWD/image/test.py").read(), "image/test.py", "exec"), globals())
+finally:
+    machine.process.kill()
+PYTHON
+# Without a window: TERM_PROGRAM would open one.
+env -u TERM_PROGRAM XDG_RUNTIME_DIR="$WORK" TMPDIR="$WORK" "$tools/bin/nixos-test-driver" -c "$WORK/driver.json" -o "$state/pictures" "$@"

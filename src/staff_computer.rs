@@ -24,7 +24,7 @@ use axum::{
     extract::{Request, State},
     http::{Method, StatusCode, header},
     middleware::{self, Next},
-    response::{IntoResponse, Response},
+    response::{IntoResponse, Redirect, Response},
     routing::{get, post},
 };
 use jiff::{Timestamp, tz::TimeZone};
@@ -231,6 +231,7 @@ pub async fn run(config: Config) -> Result<(), Box<dyn Error>> {
 fn app(keeper: Arc<Keeper>) -> Router {
     Router::new()
         .route("/", get(start))
+        .route("/start", get(begin))
         .route("/state", get(async |State(keeper): State<Arc<Keeper>>| keeper.state(keeper.copy().as_ref())))
         .route("/open", post(open))
         .route("/add", get(async |State(keeper): State<Arc<Keeper>>| add_page(&keeper)))
@@ -259,6 +260,17 @@ fn page(title: &str, state: Option<&str>, body: Html) -> Html {
 
 fn notice() -> Html {
     html! { p.notice role="alert" data-notice hidden {} }
+}
+
+/// Where the browser begins: straight into the Sanatorium. Just after the start the network may need a moment.
+async fn begin(State(keeper): State<Arc<Keeper>>) -> Redirect {
+    for _ in 0..40 {
+        if keeper.answers.load(Ordering::Relaxed) {
+            return Redirect::to(&keeper.sanatorium());
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    Redirect::to("/")
 }
 
 async fn start(State(keeper): State<Arc<Keeper>>) -> Html {
@@ -523,6 +535,15 @@ mod tests {
             assert_eq!(turned.open(SECRET).await.0, 403);
             assert!(!turned.keeper.copy_file().exists());
         }
+    }
+
+    #[tokio::test]
+    async fn the_browser_begins_in_the_sanatorium() {
+        let desk = desk(60);
+        desk.keeper.answers.store(true, Ordering::Relaxed);
+        let request = Request::get("/start").header(header::HOST, HOST).body(Body::empty()).unwrap();
+        let answer = app(desk.keeper.clone()).oneshot(request).await.unwrap();
+        assert_eq!(answer.headers()[header::LOCATION], "http://sanatorium.test/#staff-computer=8182");
     }
 
     #[tokio::test]
