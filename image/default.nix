@@ -11,7 +11,8 @@ let
       pkgs = import nixpkgs { inherit system; config = { }; overlays = [ ]; };
       image = module: (import "${nixpkgs}/nixos/lib/eval-config.nix" {
         inherit system;
-        modules = [ ./staff-computer.nix { nixpkgs.hostPlatform = system; } module ];
+        modules = [ ./staff-computer.nix { nixpkgs.hostPlatform = system; } module ]
+          ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isx86_64 ./pc.nix;
       }).config.system.build.image;
     in
     {

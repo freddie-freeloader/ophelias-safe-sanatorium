@@ -18,6 +18,18 @@ let
     time_zone = cfg.timeZone;
   };
 
+  # Whether the running system lies on the USB device with this path in /sys: such a drive has to stay on.
+  ownDrive = pkgs.writeShellScript "own-drive" ''
+    for name in /sys/block/dm-*/dm/name; do
+      read -r mapped < "$name"
+      [ "$mapped" = usr ] || continue
+      for part in "''${name%/dm/name}"/slaves/*; do
+        case "$(${pkgs.coreutils}/bin/readlink -f "$part")" in "$1"/*) exit 0 ;; esac
+      done
+    done
+    exit 1
+  '';
+
   browser = pkgs.writeShellScript "sanatorium-browser" ''
     exec ${lib.getExe pkgs.chromium} --kiosk --ozone-platform=wayland --no-first-run --disable-pinch \
       http://localhost:8182/start
@@ -121,9 +133,10 @@ in
     systemd.ctrlAltDelUnit = "systemd-reboot.service";
     boot.kernel.sysctl."kernel.sysrq" = 0;
     security.sudo.enable = false;
-    # USB sticks and disks are switched off as soon as they are plugged in, except for the setup below.
+    # USB sticks and disks are switched off as soon as they are plugged in, except for the setup below and for the drive that
+    # this system itself was started from.
     services.udev.extraRules = ''
-      ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_interface", ATTR{bInterfaceClass}=="08", TEST!="/run/setup-stick-wanted", ATTR{authorized}="0"
+      ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_interface", ATTR{bInterfaceClass}=="08", TEST!="/run/setup-stick-wanted", PROGRAM!="${ownDrive} /sys%p", ATTR{authorized}="0"
     '';
     services.udisks2.enable = false;
 
@@ -174,6 +187,7 @@ in
         sticks() {
           for class in /sys/bus/usb/devices/*/bInterfaceClass; do
             [ "$(cat "$class")" = 08 ] || continue
+            ${ownDrive} "$(readlink -f "''${class%/*}")" && continue
             echo "$1" > "''${class%/*}/authorized"
             [ "$1" = 0 ] || basename "''${class%/*}" > /sys/bus/usb/drivers_probe
           done
@@ -197,6 +211,9 @@ in
     };
 
     # ---- The disk ----
+
+    # It may be a USB drive.
+    boot.initrd.availableKernelModules = [ "usb_storage" "uas" ];
 
     # The system cannot be changed: it checks itself (dm-verity), and the rest is in memory.
     fileSystems."/" = { fsType = "tmpfs"; options = [ "mode=0755" ]; };

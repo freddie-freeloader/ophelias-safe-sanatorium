@@ -3,7 +3,8 @@
 {
   sanatorium.server = "http://sanatorium.localhost:8181";
   sanatorium.login = "http://login.sanatorium.localhost:8180";
-  sanatorium.keyboard = "us";
+  # As on the Mac. A PC keeps the German one.
+  sanatorium.keyboard = lib.mkIf pkgs.stdenv.hostPlatform.isAarch64 "us";
 
   systemd.services = lib.genAttrs' [ "8180" "8181" ] (port: lib.nameValuePair "to-the-mac-${port}" {
     wantedBy = [ "multi-user.target" ];

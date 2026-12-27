@@ -82,7 +82,7 @@ The downloads were calculated on 27 December 2026 with a draft, before building.
 
 - 🔓 It needs no password and changes none of the Mac's Nix settings: the first plan had three. We ask it directly instead of teaching Nix about it
 - 😴 It wakes up in about 12 seconds when asked, and falls asleep after 10 quiet minutes (both tried)
-- 🎯 Its limits: 18 GB of disk, which it takes only as it fills and gives back when something is deleted, 8 GB of memory and 6 processor cores while awake
+- 🎯 Its limits: 18 GB of disk, which it takes only as it fills and gives back when something is deleted, 4 GB of memory and 6 processor cores while awake
 - 🔒 It answers only on this Mac itself (`127.0.0.1:31022`) and cannot see the Mac's folders. Builds in it are walled off (`sandbox = true`)
 - 🍎 While it is awake, macOS writes two small files of its own network sharing: `/etc/bootpd.plist` and `/etc/com.apple.mis.rtadvd.conf`. The first one stays afterwards, nearly empty
 - 🐌 It only builds. Computers inside the helper were far too slow for the tests, so those run on the Mac itself
@@ -93,12 +93,12 @@ The helper has to run for the first build, and after a change.
 
 | Do | Command (in the project's folder) |
 | --- | --- |
-| Test it: 2 minutes, and a few more when it has to build | `image/test.sh` |
+| Test it, from inside and from USB at once: 3 minutes, and a few more when it has to build | `image/test.sh` |
 | Open it in a window. Its server is this Mac's Sanatorium (`devenv up`) | `image/window.sh` |
 | The same as a brand-new computer | `image/window.sh again` |
 | Remove the test's and the window's computers | Delete `.devenv/state/image` |
 
-- 🧩 `staff-computer.nix` is the image itself. `tested.nix` and `trial.nix` are small additions for the test and the window
+- 🧩 `staff-computer.nix` is the image itself. `tested.nix` and `trial.nix` are small additions for the test and the window, and `pc.nix` for ordinary PCs
 - 🖼️ The test leaves pictures of the screen in `.devenv/state/image/pictures`
 - 👩‍💻 `window.sh` adds a computer called "Window on the Mac" to the ward Moonflower. `again` adds another one, and the old one stays listed
 - ⏱️ From switching on to the Sanatorium: about 10 seconds in the test
@@ -109,7 +109,7 @@ Tested automatically with `image/test.sh`:
 
 - ✅ Ten other addresses: `file://`, `chrome://` pages, "view source", `data:` and others
 - ✅ 36 keys and combinations: new tabs and windows, developer tools, print, save, other consoles (Ctrl+Alt+F2). At most a message comes, and Esc closes it
-- ✅ A USB stick after the setup: ignored
+- ✅ A USB stick after the setup: ignored, also when it is in at the start. A USB drive that the system itself was started from stays on
 - ✅ Close or crash the browser: it comes back at the Sanatorium
 - ✅ Change the system on the disk: it does not start
 - ✅ Put the disk into another computer: the token and the copy stay shut. (Another system on the *same* computer could open the token)
@@ -119,7 +119,7 @@ Three protections were taken out on purpose (addresses, extra tabs, sticks), and
 
 Still to try, by hand on the real machine:
 
-- A second keyboard, and a restart with a stick in it
+- A second keyboard
 - Switch the server off in the middle of loading a page
 - Shift+Esc shows Chromium's list of tasks. It can end nothing, but it is not pretty
 

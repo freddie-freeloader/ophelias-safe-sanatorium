@@ -1,6 +1,7 @@
 # Starts the real image on this Mac and tries it: a new computer, someone who wants out, a server that goes down, a power
 # cut. Run by test.sh with the test driver of NixOS (`subtest`, `create_machine`).
 # ruff: noqa: F821
+import hashlib
 import json
 import os
 import subprocess
@@ -15,27 +16,37 @@ subprocess.run(
 os.makedirs(f"{work}/tpm")
 
 
-def switch_on():
+def switch_on(extra=""):
     """The computer's security chip (TPM) keeps what it knows, and is switched on with it."""
     subprocess.Popen(
         [os.environ["SWTPM"], "socket", "--tpm2", "--tpmstate", f"dir={work}/tpm", "--ctrl", f"type=unixio,path={work}/chip", "--terminate"]
     )
     while not os.path.exists(f"{work}/chip"):
         time.sleep(0.1)
+    machine.start_command._cmd = f"{command} {extra}"
     machine.start()
 
 
+if os.environ["FROM"] == "usb":
+    # Beside a disk that is somebody else's, as in a PC with Windows.
+    drive = (
+        f" -drive id=own,if=none,file={work}/disk -device qemu-xhci,id=usb0 -device usb-storage,bus=usb0.0,drive=own,bootindex=1"
+        f" -drive if=virtio,format=raw,file={work}/foreign"
+    )
+else:
+    drive = f" -drive if=virtio,file={work}/disk"
+
 # Without a network card: nothing here needs one.
-machine = create_machine(
+command = (
     f"{qemu}/bin/qemu-system-aarch64 -machine virt,accel=hvf -cpu host -smp 4 -m 2048 -nic none"
     f" -drive if=pflash,format=raw,unit=0,readonly=on,file={qemu}/share/qemu/edk2-aarch64-code.fd"
     f" -drive if=pflash,format=raw,unit=1,file={work}/efi-vars"
-    f" -drive if=virtio,file={work}/disk"
+    f"{drive}"
     f" -chardev socket,id=chip,path={work}/chip -tpmdev emulator,id=tpm,chardev=chip -device tpm-tis-device,tpmdev=tpm,ppi=off"
     " -device virtio-gpu-pci -device virtio-rng-pci -device qemu-xhci,id=usb -device usb-kbd -device usb-tablet"
-    f" -blockdev driver=raw,node-name=stick,read-only=on,file.driver=file,file.filename={work}/stick",
-    name="machine",
+    f" -blockdev driver=raw,node-name=stick,read-only=on,file.driver=file,file.filename={work}/stick"
 )
+machine = create_machine(command, name="machine")
 
 # The pages, by the colour of their lower left corner.
 SANATORIUM = "the Sanatorium", (255, 170, 210)
@@ -54,6 +65,15 @@ def screen():
     return tuple(dots[corner : corner + 3]), dots
 
 
+def usb_disks():
+    return [it for it in machine.succeed("ls /sys/block").split() if it.startswith("sd")]
+
+
+def fingerprint(file):
+    with open(f"{work}/{file}", "rb") as it:
+        return hashlib.file_digest(it, "sha256").hexdigest()
+
+
 def shows(page, seconds=60):
     name, colour = page
     for _ in range(seconds * 2):
@@ -65,12 +85,18 @@ def shows(page, seconds=60):
     raise Exception(f"expected {name} {colour}, but the corner of the screen is {corner}")
 
 
+if os.environ["FROM"] == "usb":
+    foreign = fingerprint("foreign")
 switch_on()
 
 with subtest("A new computer waits for its setup stick"):
     machine.wait_for_unit("cage-tty1.service")
     shows(WAITING)
     machine.screenshot("1-new")
+    own_disks = usb_disks()
+    assert len(own_disks) == (1 if os.environ["FROM"] == "usb" else 0), own_disks
+    if own_disks:
+        machine.succeed("test -b /dev/disk/by-label/FOREIGN")
     machine.send_monitor_command("device_add usb-storage,bus=usb.0,drive=stick,id=stick1")
 
 with subtest("It starts straight into the Sanatorium"):
@@ -114,14 +140,21 @@ with subtest("Nor by address"):
     shows(SANATORIUM, 10)
 
 with subtest("A stick is ignored after the setup"):
-    machine.fail("ls /dev/sd*")
+    assert usb_disks() == own_disks
     machine.send_monitor_command("device_del stick1")
     time.sleep(1)
     machine.send_monitor_command("device_add usb-storage,bus=usb.0,drive=stick,id=stick2")
     time.sleep(4)
     machine.succeed("grep -qx 08 /sys/bus/usb/devices/*/bInterfaceClass >&2 || (grep . /sys/bus/usb/devices/*/product >&2; false)")
     machine.fail("test -e /dev/disk/by-label/SANATORIUM")
-    machine.fail("ls /dev/sd*")
+    assert usb_disks() == own_disks
+
+with subtest("A stick stays ignored when it is plugged in before the start"):
+    machine.crash()
+    switch_on("-device usb-storage,bus=usb.0,drive=stick,id=stick2")
+    shows(SANATORIUM)
+    machine.fail("test -e /dev/disk/by-label/SANATORIUM")
+    assert usb_disks() == own_disks
 
 with subtest("Closed or crashed, the browser comes back"):
     before = machine.succeed("systemctl show -P NRestarts cage-tty1").strip()
@@ -191,3 +224,8 @@ with subtest("A changed system does not start"):
     corner = screen()[0]
     machine.screenshot("5-changed")
     assert corner not in (SANATORIUM[1], COMPUTER[1], WAITING[1]), corner
+
+if os.environ["FROM"] == "usb":
+    with subtest("The other disk is as it was"):
+        machine.crash()
+        assert fingerprint("foreign") == foreign

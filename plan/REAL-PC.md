@@ -1,6 +1,6 @@
 # Plan: the first real PC 🖥️🌸
 
-27 December 2026, step 4 of [`IMAGE.md`](IMAGE.md). **Only planned.** Nothing is downloaded, built or installed for it yet.
+27 December 2026, step 4 of [`IMAGE.md`](IMAGE.md). **Step 1 has begun:** the USB drive is spared and tested, and everything for the PC version is downloaded and compiled. It is not packed into an image yet, because the Mac has too little free space. Nothing is installed.
 
 ## In short 🌷
 
@@ -42,8 +42,15 @@ Also needed: a USB drive of 8 GB or more, a small USB stick for the setup, a net
 With the image we have, for this Mac's processor, started from a pretend USB drive beside a pretend internal disk:
 
 - ✅ The internal disk was the same before and after, bit by bit
-- ❌ **The image switched off its own USB drive** after 8 seconds. The rule against USB sticks is too strict. To fix before any PC
+- ✅ **Fixed the same day:** the image first switched off its own USB drive after 8 seconds. Now it spares the drive it was started from, and only that one. `image/test.sh` tries everything twice, from inside and from USB beside somebody else's disk
 - ⚠️ **The chip opens the encrypted place for any system started on that computer**, not only for ours (its list of conditions, `tpm2-pcrs`, is empty). A disk alone tells nothing. Whoever has the *whole* PC could read the computer's token, but the ward board stays sealed with the security keys. Fixed with Secure Boot, in step 4
+
+## Packing the PC version 📦
+
+- 📏 Packing takes about 6 GB for a while, in the helper. With less than 10 GB free on the Mac, better not start
+- 🧩 Translated by Rosetta, the packing tools do not work together. So `image/pc.nix` uses those of the helper's own kind of processor. With them it starts packing, but it has not finished once yet
+- ▶️ Go on with `dev/linux-helper/build.sh --print-out-paths --file image pc.trial`. What it needs is marked in the helper (`~/roots`), so it does not download or compile again
+- 🖥️ Then start it once in UTM, imitated: Intel processor, chip, USB drive, and Secure Boot off
 
 ## The steps 🪜
 
@@ -56,7 +63,7 @@ With the image we have, for this Mac's processor, started from a pretend USB dri
 | 5 💣 Inside the PC, only if wanted | Write the image to the PC's own disk | It starts without the USB drive | **Wiping everything on the PC** |
 
 - 🙋 **Only Ophelia can do:** type the Mac's password when the USB drive is written, change the PC's settings at its start, plug in and touch the key
-- 🧹 The helper has 4.7 GB free, which is not enough for step 1. The parts for this Mac's version go first. They can be downloaded again (about 1.2 GB)
+- 🧹 The helper has no room for both versions at once. Before the other one gets built: `nix-store --gc` inside it. The parts can be downloaded again (1.2 GB for this Mac's version, 2.2 GB for PCs)
 - 🇩🇪 The PC gets the German keyboard, unless its keys say otherwise
 
 ## How the PC reaches the Mac 🌐
@@ -71,7 +78,7 @@ Today the Sanatorium answers on this Mac only, without encryption. For the PC:
 ## Not known yet 🌫️
 
 - Which PC. That is Ophelia's choice
-- Whether every USB drive works. Fast ones speak another language (UAS), which our start may still lack
+- Whether every USB drive works. The test uses an ordinary one. Fast ones speak another language (UAS): its driver is in, but untried
 - How big the PC version is. This Mac's version is 1.7 GB, and firmware adds to it
 - Whether a PC still starts well with our own Secure Boot keys. Some need the maker's keys as well
 

@@ -10,7 +10,7 @@ pkgs.darwin.linux-builder-vz.override (old: {
     {
       # It may use this much of the Mac, and no more.
       virtualisation.darwin-builder.diskSize = 18 * 1024;
-      virtualisation.darwin-builder.memorySize = 8 * 1024;
+      virtualisation.darwin-builder.memorySize = 4 * 1024;
       virtualisation.cores = 6;
       # Lets it run NixOS's automatic tests, which start computers of their own.
       virtualisation.vz.nestedVirtualization = true;
