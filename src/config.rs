@@ -32,8 +32,8 @@ pub struct Config {
     parts: BTreeMap<Part, bool>,
     /// What kernoid gave the application.
     pub login: Settings,
-    /// The service account that asks kernoid whose account is switched off. A house with wards needs it, because of the
-    /// security keys.
+    /// The service account that asks kernoid who is still there, and still a nurse or doctor. A house with wards needs it,
+    /// because of the security keys.
     #[serde(default)]
     pub directory: Option<Directory>,
 }

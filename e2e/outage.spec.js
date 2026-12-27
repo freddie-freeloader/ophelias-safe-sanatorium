@@ -2,7 +2,7 @@
 // virtual ones. After login.spec.js, by name; it needs nobody that one switched off.
 const { execFileSync, spawn } = require('node:child_process');
 const { existsSync, openSync, readFileSync } = require('node:fs');
-const { test, expect, logIn, staff, state } = require('./house');
+const { test, expect, logIn, staff, state, administrator } = require('./house');
 
 const COMPUTER = `http://localhost:${process.env.STAFF_COMPUTER_PORT}`;
 const SERVER = `http://sanatorium.localhost:${process.env.SANATORIUM_PORT}`;
@@ -64,12 +64,29 @@ test('the server goes down, the ward board stays readable, and the look joins th
   const record = await admit(nell, 'Billie', 'Moonflower, Bed 1');
   await admit(nico, 'Stella', 'Starlight, Bed 1');
 
-  // Dahlia leaves. Nobody is logged in as Dahlia then, so kernoid has nobody to tell.
+  // Dahlia is no longer a doctor: the key ends, though kernoid tells nobody.
   const dahlia = await withKey(browser);
   await logIn(dahlia, 'dahlia');
   await addKey(dahlia);
   const readers = () => JSON.parse(readFileSync(kept('copy.json'), 'utf8')).to.length;
   await expect.poll(readers).toBe(2);
+  const admin = await administrator();
+  const project = (await admin('GET', '/v1/projects')).items.find((it) => it.name === 'Sanatorium').id;
+  const doctor = `/v1/projects/${project}/authorizations/doctor`;
+  await admin('DELETE', `${doctor}/account/${staff.doctor}`);
+  await expect.poll(readers, { timeout: 10_000 }).toBe(1);
+
+  // A doctor again, through a group this time: a new key, and it stays.
+  const group = (await admin('POST', '/v1/groups', { name: 'Night doctors' })).id;
+  await admin('PUT', `/v1/groups/${group}/members/${staff.doctor}`);
+  await admin('PUT', `${doctor}/group/${group}`);
+  await dahlia.goto('/');
+  await addKey(dahlia);
+  await expect.poll(readers).toBe(2);
+  await dahlia.waitForTimeout(3000);
+  expect(readers()).toBe(2);
+
+  // Then Dahlia leaves. Nobody is logged in as Dahlia then, so kernoid has nobody to tell.
   await dahlia.getByRole('button', { name: 'Log out' }).click();
   await expect(dahlia.getByRole('link', { name: 'Log in' })).toBeVisible();
   execFileSync('kernoid', ['--config', `${state}/kernoid.toml`, 'account', 'deactivate', staff.doctor]);

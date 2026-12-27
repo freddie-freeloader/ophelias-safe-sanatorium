@@ -16,4 +16,19 @@ async function logIn(page, who, password = staff.password) {
   await page.keyboard.press('Enter');
 }
 
-module.exports = { test, expect, logIn, staff, state };
+/** kernoid's API as its administrator: `await admin('GET', '/v1/projects')`. */
+async function administrator() {
+  const base = `http://login.sanatorium.localhost:${process.env.KERNOID_PORT}`;
+  const json = { 'content-type': 'application/json' };
+  const body = JSON.stringify({ address: 'ada@sanatorium.example', password: staff.password });
+  const login = await (await fetch(`${base}/v1/sessions`, { method: 'POST', headers: json, body })).json();
+  return async (method, path, sent) => {
+    const headers = { authorization: `Bearer ${login.token}`, 'kernoid-tenant': login.account.tenant, ...(sent && json) };
+    const answer = await fetch(base + path, { method, headers, body: sent && JSON.stringify(sent) });
+    expect(answer.ok, `${method} ${path}: ${answer.status}`).toBe(true);
+    const text = await answer.text();
+    return text && JSON.parse(text);
+  };
+}
+
+module.exports = { test, expect, logIn, staff, state, administrator };

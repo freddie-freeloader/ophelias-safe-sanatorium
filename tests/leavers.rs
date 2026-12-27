@@ -1,4 +1,4 @@
-//! Switched off in kernoid, and the security key ends: against a kernoid that is made up here, so that it can also be
+//! Switched off in kernoid, or no longer a nurse or doctor, and the security key ends: against a kernoid that is made up here, so that it can also be
 //! down, wrong or confused. The real one is asked in e2e/outage.spec.js.
 
 use std::{
@@ -8,8 +8,8 @@ use std::{
 
 use axum::{
     Json, Router,
-    extract::{Path, State},
-    http::{HeaderMap, StatusCode, header},
+    extract::State,
+    http::{HeaderMap, StatusCode, Uri, header},
     response::{IntoResponse, Response},
     routing::{get, post},
 };
@@ -18,20 +18,34 @@ use serde_json::json;
 use sqlx::PgPool;
 
 const OWN: &str = "the-sanatorium";
+const ROLES: &str = "/v1/projects/the-project/authorizations";
 
 #[derive(Clone, Default)]
 struct Kernoid(Arc<Mutex<Inside>>);
 
 #[derive(Default)]
 struct Inside {
-    /// What is answered about each account; about any other, that there is none.
-    accounts: HashMap<String, (u16, String)>,
+    /// What is answered to each path; to any other, that there is nothing.
+    answers: HashMap<String, (u16, String)>,
     tokens: usize,
 }
 
 impl Kernoid {
+    fn answers(&self, path: &str, status: u16, body: serde_json::Value) {
+        self.0.lock().unwrap().answers.insert(path.into(), (status, body.to_string()));
+    }
+
     fn says(&self, id: &str, status: u16, body: serde_json::Value) {
-        self.0.lock().unwrap().accounts.insert(id.into(), (status, body.to_string()));
+        self.answers(&format!("/v1/accounts/{id}"), status, body);
+    }
+
+    /// Who holds which role: (role, `account` or `group`, id).
+    fn roles(&self, holders: &[(&str, &str, &str)]) {
+        self.answers(ROLES, 200, page(holders, None));
+    }
+
+    fn group(&self, id: &str, members: &[&str]) {
+        self.answers(&format!("/v1/groups/{id}"), 200, json!({"id": id, "name": "Nights", "members": members}));
     }
 
     fn knows(&self, id: &str, active: bool) {
@@ -39,7 +53,7 @@ impl Kernoid {
     }
 
     fn forgets(&self, id: &str) {
-        self.0.lock().unwrap().accounts.remove(id);
+        self.0.lock().unwrap().answers.remove(&format!("/v1/accounts/{id}"));
     }
 
     /// The tokens given before no longer count.
@@ -60,13 +74,26 @@ async fn token(State(kernoid): State<Kernoid>, headers: HeaderMap, body: String)
         .into_response()
 }
 
-async fn account(State(kernoid): State<Kernoid>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+fn page(holders: &[(&str, &str, &str)], next: Option<&str>) -> serde_json::Value {
+    let items: Vec<_> = holders
+        .iter()
+        .map(|(role, kind, id)| json!({"role": role, "principal_kind": kind, "principal_id": id, "tenant": "t"}))
+        .collect();
+    json!({"items": items, "next": next})
+}
+
+async fn read(State(kernoid): State<Kernoid>, headers: HeaderMap, uri: Uri) -> Response {
     let inside = kernoid.0.lock().unwrap();
     let newest = format!("Bearer token-{}", inside.tokens);
     if headers.get(header::AUTHORIZATION).is_none_or(|it| *it != *newest) {
         return StatusCode::UNAUTHORIZED.into_response();
     }
-    match inside.accounts.get(&id) {
+    // A further page is another answer.
+    let path = match uri.query().and_then(|query| query.split_once("cursor=")) {
+        Some((_, cursor)) => format!("{}?cursor={cursor}", uri.path()),
+        None => uri.path().into(),
+    };
+    match inside.answers.get(&path) {
         Some((status, body)) => (StatusCode::from_u16(*status).unwrap(), body.clone()).into_response(),
         None => StatusCode::NOT_FOUND.into_response(),
     }
@@ -88,6 +115,7 @@ async fn open(db: &PgPool) -> (Kernoid, Leavers) {
     for id in [OWN, "nell", "nico", "dahlia"] {
         kernoid.knows(id, true);
     }
+    kernoid.roles(&[("nurse", "account", "nell"), ("nurse", "account", "nico"), ("doctor", "account", "dahlia")]);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let issuer = format!("http://{}", listener.local_addr().unwrap());
     let metadata = json!({
@@ -99,7 +127,9 @@ async fn open(db: &PgPool) -> (Kernoid, Leavers) {
     let routes = Router::new()
         .route("/.well-known/openid-configuration", get(async move || Json(metadata)))
         .route("/token", post(token))
-        .route("/v1/accounts/{id}", get(account))
+        .route("/v1/accounts/{id}", get(read))
+        .route("/v1/projects/{id}/authorizations", get(read))
+        .route("/v1/groups/{id}", get(read))
         .with_state(kernoid.clone());
     tokio::spawn(async move { axum::serve(listener, routes).await });
     (kernoid, leavers(&issuer, "secret", db))
@@ -108,7 +138,12 @@ async fn open(db: &PgPool) -> (Kernoid, Leavers) {
 fn leavers(issuer: &str, secret: &str, db: &PgPool) -> Leavers {
     let login =
         json!({"issuer": issuer, "client_id": "x", "redirect_uri": "http://x/auth/callback", "allow_private": true});
-    let directory = Directory { client_id: OWN.into(), client_secret: secret.into(), every_seconds: 1 };
+    let directory = Directory {
+        client_id: OWN.into(),
+        client_secret: secret.into(),
+        project: "the-project".into(),
+        every_seconds: 1,
+    };
     Leavers::new(&serde_json::from_value(login).unwrap(), directory, db.clone())
 }
 
@@ -184,4 +219,58 @@ async fn without_kernoid_or_a_token_the_keys_stay(db: PgPool) {
     let _ = leavers_.round().await;
     leavers_.round().await.unwrap();
     assert_eq!(keys(&db).await, ["dahlia"]);
+}
+
+#[sqlx::test(migrations = false)]
+async fn a_key_ends_with_the_role(db: PgPool) {
+    let (kernoid, mut leavers) = open(&db).await;
+    // Nurse to doctor, and a nurse through a group: both stay. The front desk alone is not enough.
+    kernoid.group("nights", &["nico", "someone"]);
+    kernoid.roles(&[("doctor", "account", "nell"), ("nurse", "group", "nights"), ("front_desk", "account", "dahlia")]);
+    leavers.round().await.unwrap();
+    assert_eq!(keys(&db).await, ["nell", "nico"]);
+    kernoid.group("nights", &["someone"]);
+    leavers.round().await.unwrap();
+    assert_eq!(keys(&db).await, ["nell"]);
+}
+
+#[sqlx::test(migrations = false)]
+async fn every_page_of_role_holders_is_read(db: PgPool) {
+    let (kernoid, mut leavers) = open(&db).await;
+    kernoid.answers(ROLES, 200, page(&[("nurse", "account", "nell")], Some("two")));
+    let second = format!("{ROLES}?cursor=two");
+    // Without the second page nobody is judged.
+    assert!(leavers.round().await.is_err());
+    assert_eq!(keys(&db).await, ["nell", "nico", "dahlia"]);
+    kernoid.answers(&second, 200, page(&[("nurse", "account", "nico")], None));
+    leavers.round().await.unwrap();
+    assert_eq!(keys(&db).await, ["nell", "nico"]);
+    // A list without an end.
+    kernoid.answers(&second, 200, page(&[("nurse", "account", "nell")], Some("two")));
+    assert!(leavers.round().await.is_err());
+    assert_eq!(keys(&db).await, ["nell", "nico"]);
+}
+
+#[sqlx::test(migrations = false)]
+async fn unclear_roles_end_no_key(db: PgPool) {
+    let (kernoid, mut leavers) = open(&db).await;
+    for (status, body) in [
+        (403, json!({})),
+        (404, json!({})),
+        (500, page(&[("nurse", "account", "nell")], None)),
+        (200, json!({})),
+        (200, page(&[], None)),
+        (200, page(&[("front_desk", "account", "nell")], None)),
+        (200, page(&[("nurse", "robot", "nell")], None)),
+        (200, page(&[("nurse", "account", "nell")], Some("../x"))),
+        (200, page(&[("nurse", "group", "gone")], None)),
+    ] {
+        kernoid.answers(ROLES, status, body.clone());
+        assert!(leavers.round().await.is_err(), "{status} {body}");
+        assert_eq!(keys(&db).await, ["nell", "nico", "dahlia"], "{status} {body}");
+    }
+    // Switched off still counts.
+    kernoid.knows("nico", false);
+    assert!(leavers.round().await.is_err());
+    assert_eq!(keys(&db).await, ["nell", "dahlia"]);
 }

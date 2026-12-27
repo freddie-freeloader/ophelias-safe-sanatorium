@@ -44,9 +44,9 @@ You need a USB security key with a PIN (FIDO2, with the "hmac-secret" extension)
 - 📱 Lost? *Wards*, then *Staff computers of the ward*. It gets no new copies
 - 🚪 The login page has a key button of its own. This key is not for that one, only for the emergency copy
 - 🙋 A forgotten key means asking a colleague: Ophelia's choice
-- 👋 Someone leaves? Switch off their account in kernoid. Their key ends within half a minute, and the next copy no longer opens with it
+- 👋 Someone leaves, or is no longer a nurse or doctor? Switch off their account, or take away the role, in kernoid. Their key ends within half a minute, and the next copy no longer opens with it
 - ⚠️ If the server goes down before that next copy, the old one still opens with their key until it ends
-- ⚠️ Taking away only their role does not end the key. Take them out of `house.toml` for that
+- ⚠️ A role that is taken away ends the key, but not a login that is already open: that lasts up to 8 hours. Switching off the account ends both
 
 ## Who sees what 👀
 
@@ -91,7 +91,7 @@ devenv shell -- backup /Volumes/<disk>/<folder>
 | `migrations/` | The tables, and what the program may do with them |
 | `src/house.rs` | Reads `house.toml` |
 | `src/emergency_copy.rs` | How a ward's copy is sealed and opened |
-| `src/leavers.rs` | Asks kernoid whose account is switched off, and ends their key |
+| `src/leavers.rs` | Asks kernoid who is switched off or no longer a nurse or doctor, and ends their key |
 | `src/computers.rs` | Security keys, staff computers, and their late looks |
 | `src/staff_computer.rs`, `src/bin/` | The program on each staff computer |
 | `src/web.rs` | Who may come in, and the addresses |
